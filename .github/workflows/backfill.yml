@@ -51,5 +51,7 @@ jobs:
             echo "ცვლილება არ არის."
           else
             git commit -m "backfill: vs_portal გადათვლილია git-ის ისტორიიდან"
-            git push
+            # საათობრივი განახლება შეიძლება იმავე წუთს ჩაიწეროს — ჯერ rebase
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi

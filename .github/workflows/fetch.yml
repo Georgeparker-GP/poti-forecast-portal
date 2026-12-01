@@ -65,7 +65,11 @@ jobs:
       # Power Automate MTA-ს წერილს Gmail-ზე გადმოაგზავნის დანართით;
       # ეს ბიჯი IMAP-ით იღებს PDF-ებს mta_bulletins/-ში.
       # credentials-ის გარეშე ჩუმად გამოტოვდება.
+      # ⚠ 2026-12-01: `!cancelled()` — fetch.py-ის ჩავარდნისას (მაგ. ყველა
+      #   ამინდის წყარო მიუწვდომელია) MTA-ს ბიჯები მაინც ეშვება: სწორედ
+      #   ასეთ დროს არის საშტორმო ბანერი ყველაზე საჭირო.
       - name: Fetch MTA bulletins from Gmail
+        if: ${{ !cancelled() }}
         continue-on-error: true
         env:
           GMAIL_USER:         ${{ secrets.GMAIL_USER }}
@@ -79,6 +83,7 @@ jobs:
       # continue-on-error: MTA-ს ნებისმიერი პრობლემა (ცუდი PDF, ფორმატის
       # ცვლილება) იზოლირებულია და პორტალის განახლებას არ აზიანებს.
       - name: Ingest MTA bulletins (observation-only)
+        if: ${{ !cancelled() }}
         run: python mta_ingest.py
         continue-on-error: true
 
@@ -87,10 +92,12 @@ jobs:
       # საშტორმო) პორტალზე მხოლოდ მომდევნო საათში ჩნდებოდა. ეს ბიჯი
       # მხოლოდ data.json-ის `mta_advisory`-ს ცვლის, ქსელის გარეშე.
       - name: Refresh MTA advisory in data.json
+        if: ${{ !cancelled() }}
         run: python fetch.py --advisory-only
         continue-on-error: true
 
       - name: Commit updated data.json
+        if: ${{ !cancelled() }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
