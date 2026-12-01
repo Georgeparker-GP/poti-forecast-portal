@@ -14330,7 +14330,10 @@
         "dir_delta": 22.0
       },
       "portal_time": "2026-10-13T13:00",
-      "portal_hour_exact": true
+      "portal_hour_exact": true,
+      "cancels_all": [
+        "14/8372"
+      ]
     },
     {
       "ingested_at": "2026-10-13 17:07",
@@ -15439,8 +15442,18 @@
       "ingested_at": "2026-10-15 22:07",
       "source_file": "საშტორმო_გაფრთხილება_ფოთი_№_14.8529_გაუქმება_15.10.2026წ._21.30_სთ..pdf",
       "type": "storm_cancel",
-      "poti": {},
-      "kulevi": {},
+      "poti": {
+        "wind_avg": 7.0,
+        "wind_max": 10.0,
+        "wind_dir_txt": "NE",
+        "wind_dir": 45.0
+      },
+      "kulevi": {
+        "wind_avg": 4.0,
+        "wind_max": 7.0,
+        "wind_dir_txt": "NE",
+        "wind_dir": 45.0
+      },
       "bulletin_no": "14/8564",
       "area": "poti",
       "date": "15/10/2026",
@@ -15449,7 +15462,11 @@
       "bulletin_no_source": "pdf",
       "vs_portal": {},
       "portal_time": "2026-10-15T21:00",
-      "portal_hour_exact": true
+      "portal_hour_exact": true,
+      "cancels": "14/8529",
+      "cancels_all": [
+        "14/8529"
+      ]
     },
     {
       "ingested_at": "2026-10-16 05:07",
@@ -16169,7 +16186,10 @@
         "dir_delta": 96.0
       },
       "portal_time": "2026-10-17T16:00",
-      "portal_hour_exact": true
+      "portal_hour_exact": true,
+      "cancels_all": [
+        "14/8606"
+      ]
     },
     {
       "ingested_at": "2026-10-17 17:07",
@@ -17805,7 +17825,10 @@
         "dir_delta": 60.0
       },
       "portal_time": "2026-10-21T08:00",
-      "portal_hour_exact": true
+      "portal_hour_exact": true,
+      "cancels_all": [
+        "14/8640"
+      ]
     },
     {
       "ingested_at": "2026-10-21 10:07",
@@ -21922,7 +21945,10 @@
         "dir_delta": 5.0
       },
       "portal_time": "2026-10-30T17:00",
-      "portal_hour_exact": true
+      "portal_hour_exact": true,
+      "cancels_all": [
+        "14/8880"
+      ]
     },
     {
       "ingested_at": "2026-10-30 17:07",
@@ -22935,7 +22961,10 @@
         "dir_delta": 63.0
       },
       "portal_time": "2026-11-01 19:07",
-      "portal_hour_exact": false
+      "portal_hour_exact": false,
+      "cancels_all": [
+        "14/9107"
+      ]
     },
     {
       "ingested_at": "2026-11-01 22:07",
@@ -23196,7 +23225,10 @@
       "bulletin_no_source": "pdf",
       "vs_portal": {},
       "portal_time": "2026-11-02T05:00",
-      "portal_hour_exact": true
+      "portal_hour_exact": true,
+      "cancels_all": [
+        "14/9151"
+      ]
     },
     {
       "ingested_at": "2026-11-02 10:07",
@@ -26740,7 +26772,9 @@
       "ingested_at": "2026-11-10 09:07",
       "source_file": "საშტორმო_გაფრთხილება_ფოთი_№_14.9399_გაუქმება_10.11.2026წ._09.20_სთ..pdf",
       "type": "storm_cancel",
-      "poti": {},
+      "poti": {
+        "sea_state": 3.0
+      },
       "kulevi": {},
       "bulletin_no": "14/9399",
       "area": "poti",
@@ -26751,7 +26785,11 @@
       "bulletin_no_source": "pdf",
       "vs_portal": {},
       "portal_time": "2026-11-10T09:00",
-      "portal_hour_exact": true
+      "portal_hour_exact": true,
+      "cancels_all": [
+        "14/9325",
+        "14/9326"
+      ]
     },
     {
       "ingested_at": "2026-11-10 17:07",
@@ -26977,7 +27015,7 @@
     {
       "ingested_at": "2026-11-11 03:07",
       "source_file": "საშტორმო_გაფრთხილება_ფოთი_№_14.9427_გაუქმება_11.11.2026წ._02.10_სთ..pdf",
-      "type": "storm_cancel",
+      "type": "storm_warning",
       "poti": {},
       "kulevi": {},
       "bulletin_no": "14/9427",
@@ -26988,7 +27026,18 @@
       "bulletin_no_source": "pdf",
       "vs_portal": {},
       "portal_time": "2026-11-11T02:00",
-      "portal_hour_exact": true
+      "portal_hour_exact": true,
+      "retyped_from": "storm_cancel",
+      "forecast": {
+        "gust_max": 20.0,
+        "gust_range": [
+          15.0,
+          20.0
+        ]
+      },
+      "phenomena": [
+        "wind"
+      ]
     },
     {
       "ingested_at": "2026-11-11 05:07",
@@ -27209,7 +27258,12 @@
       "ingested_at": "2026-11-11 13:07",
       "source_file": "საშტორმო_გაფრთხილება_ფოთი_№_14.9427_გაუქმება_11.11.2026წ._13.00_სთ..pdf",
       "type": "storm_cancel",
-      "poti": {},
+      "poti": {
+        "wind_avg": 7.0,
+        "wind_max": 12.0,
+        "wind_dir_txt": "E",
+        "wind_dir": 90.0
+      },
       "kulevi": {},
       "bulletin_no": "14/9446",
       "area": "poti",
@@ -27220,7 +27274,10 @@
       "bulletin_no_source": "pdf",
       "vs_portal": {},
       "portal_time": "2026-11-11T13:00",
-      "portal_hour_exact": true
+      "portal_hour_exact": true,
+      "cancels_all": [
+        "14/9427"
+      ]
     },
     {
       "ingested_at": "2026-11-11 22:07",
@@ -29365,7 +29422,13 @@
       "ingested_at": "2026-11-16 16:07",
       "source_file": "საშტორმო_გაფრთხილება_ფოთი_№_14.9589_გაუქმება_16.11.2026წ._16.10_სთ..pdf",
       "type": "storm_cancel",
-      "poti": {},
+      "poti": {
+        "wave_cm": [
+          65.0,
+          108.0
+        ],
+        "sea_state": 3.0
+      },
       "kulevi": {},
       "bulletin_no": "14/9589",
       "area": "poti",
@@ -29376,7 +29439,10 @@
       "bulletin_no_source": "pdf",
       "vs_portal": {},
       "portal_time": "2026-11-16T16:00",
-      "portal_hour_exact": true
+      "portal_hour_exact": true,
+      "cancels_all": [
+        "14/9551"
+      ]
     },
     {
       "ingested_at": "2026-11-16 22:07",
@@ -30251,8 +30317,18 @@
       "ingested_at": "2026-11-18 12:07",
       "source_file": "საშტორმო_გაფრთხილება_ფოთი_№_14.9603_გაუქმება_18.11.2026წ._11.30_სთ..pdf",
       "type": "storm_cancel",
-      "poti": {},
-      "kulevi": {},
+      "poti": {
+        "wind_avg": 7.0,
+        "wind_max": 12.0,
+        "wind_dir_txt": "E",
+        "wind_dir": 90.0
+      },
+      "kulevi": {
+        "wind_avg": 6.0,
+        "wind_max": 11.0,
+        "wind_dir_txt": "E",
+        "wind_dir": 90.0
+      },
       "bulletin_no": "14/9638",
       "area": "poti",
       "cancels": "14/9603",
@@ -30262,7 +30338,10 @@
       "bulletin_no_source": "pdf",
       "vs_portal": {},
       "portal_time": "2026-11-18T11:00",
-      "portal_hour_exact": true
+      "portal_hour_exact": true,
+      "cancels_all": [
+        "14/9603"
+      ]
     },
     {
       "ingested_at": "2026-11-18 17:07",
@@ -30573,8 +30652,18 @@
       "ingested_at": "2026-11-19 09:07",
       "source_file": "საშტორმო_გაფრთხილება_ფოთი_№_14.9671_გაუქმება_19.11.2026წ._08.30_სთ..pdf",
       "type": "storm_cancel",
-      "poti": {},
-      "kulevi": {},
+      "poti": {
+        "wind_avg": 6.0,
+        "wind_max": 11.0,
+        "wind_dir_txt": "E",
+        "wind_dir": 90.0
+      },
+      "kulevi": {
+        "wind_avg": 5.0,
+        "wind_max": 10.0,
+        "wind_dir_txt": "E",
+        "wind_dir": 90.0
+      },
       "bulletin_no": "14/9681",
       "area": "poti",
       "cancels": "14/9671",
@@ -30584,7 +30673,10 @@
       "bulletin_no_source": "pdf",
       "vs_portal": {},
       "portal_time": "2026-11-19T08:00",
-      "portal_hour_exact": true
+      "portal_hour_exact": true,
+      "cancels_all": [
+        "14/9671"
+      ]
     },
     {
       "ingested_at": "2026-11-19 10:12",
@@ -31433,8 +31525,23 @@
       "ingested_at": "2026-11-21 02:10",
       "source_file": "საშტორმო_გაფრთხილება_ფოთი_№_14.9740_გაუქმება_21.11.2026წ._01.35_სთ..pdf",
       "type": "storm_cancel",
-      "poti": {},
-      "kulevi": {},
+      "poti": {
+        "wind_avg": 7.0,
+        "wind_max": 10.0,
+        "wind_dir_txt": "E",
+        "wind_dir": 90.0,
+        "wave_cm": [
+          30.0,
+          56.0
+        ],
+        "sea_state": 2.0
+      },
+      "kulevi": {
+        "wind_avg": 4.0,
+        "wind_max": 5.0,
+        "wind_dir_txt": "E",
+        "wind_dir": 90.0
+      },
       "bulletin_no": "14/9766",
       "area": "poti",
       "cancels": "14/9740",
@@ -31444,7 +31551,10 @@
       "bulletin_no_source": "pdf",
       "vs_portal": {},
       "portal_time": "2026-11-21T01:00",
-      "portal_hour_exact": true
+      "portal_hour_exact": true,
+      "cancels_all": [
+        "14/9740"
+      ]
     },
     {
       "ingested_at": "2026-11-21 05:10",
@@ -34456,8 +34566,18 @@
       "ingested_at": "2026-11-27 15:07",
       "source_file": "საშტორმო_გაფრთხილება_ფოთი_№_14.9957_გაუქმება_27.11.2026წ._15.00_სთ..pdf",
       "type": "storm_cancel",
-      "poti": {},
-      "kulevi": {},
+      "poti": {
+        "wind_avg": 9.0,
+        "wind_max": 13.0,
+        "wind_dir_txt": "E",
+        "wind_dir": 90.0
+      },
+      "kulevi": {
+        "wind_avg": 8.0,
+        "wind_max": 11.0,
+        "wind_dir_txt": "E",
+        "wind_dir": 90.0
+      },
       "bulletin_no": "14/9974",
       "area": "poti",
       "cancels": "14/9957",
@@ -34467,7 +34587,10 @@
       "bulletin_no_source": "pdf",
       "vs_portal": {},
       "portal_time": "2026-11-27T15:00",
-      "portal_hour_exact": true
+      "portal_hour_exact": true,
+      "cancels_all": [
+        "14/9957"
+      ]
     },
     {
       "ingested_at": "2026-11-27 17:07",
@@ -36108,16 +36231,36 @@
       "ingested_at": "2026-12-01 15:07",
       "source_file": "საშტორმო_გაფრთხილება_ფოთი_№_14.10039_გაუქმება_1.11.2026წ._15.30_სთ..pdf",
       "type": "storm_cancel",
-      "poti": {},
-      "kulevi": {},
+      "poti": {
+        "wind_avg": 3.0,
+        "wind_max": 4.0,
+        "wind_dir_txt": "E",
+        "wind_dir": 90.0,
+        "wave_cm": [
+          67.0,
+          104.0
+        ],
+        "sea_state": 3.0
+      },
+      "kulevi": {
+        "wind_avg": 4.0,
+        "wind_max": 5.0,
+        "wind_dir_txt": "E",
+        "wind_dir": 90.0
+      },
       "bulletin_no": "14/10087",
       "area": "poti",
-      "cancels": "14",
+      "cancels": "14/10039",
       "text_eng": "№14.10039 CANCELLATION The storm warning №14.10039 in the area of Poti-Kulevi is canceled. A.W. (Poti)- Wind Easterly 3-4 m/s. sea state 3 (w.h 67-104 cm ) (Kulevi)- Wind Easterly 4-5 m/sec. 1.12.2026წ. 15:30 სთ სინოპტიკური სამმართველოს სინოპტიკოსი ნინო ლაშხია file:///tmp/tomcat8-tomcat8-tmp/4c999a98-59c9-49d0-97ad-3b8e0e1792a1.html 1/1",
       "bulletin_no_source": "pdf",
       "vs_portal": {},
       "portal_time": "2026-12-01 15:07",
-      "portal_hour_exact": false
+      "portal_hour_exact": false,
+      "cancels_all": [
+        "14/10039"
+      ],
+      "date": "01/12/2026",
+      "time": "15:30"
     },
     {
       "ingested_at": "2026-12-01 17:07",
@@ -36201,12 +36344,6 @@
       "cancel": "14/9399",
       "issued": null,
       "cancelled": "2026-11-10T09:20"
-    },
-    {
-      "warning": "14",
-      "cancel": "14/10087",
-      "issued": null,
-      "cancelled": null
     },
     {
       "warning": "14/7112",
@@ -36329,17 +36466,10 @@
     },
     {
       "warning": "14/8529",
-      "cancel": null,
+      "cancel": "14/8564",
       "issued": "2026-10-14T22:00",
-      "cancelled": null,
-      "open": true
-    },
-    {
-      "warning": "14/8564",
-      "cancel": null,
-      "issued": "2026-10-15T21:30",
-      "cancelled": null,
-      "open": true
+      "cancelled": "2026-10-15T21:30",
+      "duration_h": 23.5
     },
     {
       "warning": "14/8606",
@@ -36462,10 +36592,15 @@
     },
     {
       "warning": "14/10039",
-      "cancel": null,
+      "cancel": "14/10087",
       "issued": "2026-11-30T08:40",
-      "cancelled": null,
-      "open": true
+      "cancelled": "2026-12-01T15:30",
+      "duration_h": 30.8,
+      "portal_hours": 15,
+      "portal_statuses": {
+        "operational": 15
+      },
+      "calm_tail_h": 15
     }
   ]
 }
