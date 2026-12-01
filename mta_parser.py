@@ -254,6 +254,9 @@ _MS = r"m\s*/\s*s(?:ec)?\.?"
 #   საათიან fallback-ზე რჩებოდა. პერიოდი მისი ᲑᲝᲚᲝᲡ მიხედვით ითვლება —
 #   ბანერი ადრე არ უნდა გაქრეს.
 _PERIOD_END = [  # (regex, საათი, ღამეა თუ არა — ღამე მომდევნო დილით მთავრდება)
+    # 2026-12-01: 14/10039 — "until the beginning of the night" (ღამის დასაწყისი = დღის ბოლო)
+    (r"(?:beginning|start)\s+of\s+(?:the\s+)?night", "23:59", False),
+    (r"(?:beginning|start)\s+of\s+(?:the\s+)?day", "12:00", False),
     (r"(?:first\s+half|middle)\s+of\s+(?:the\s+)?day", "15:00", False),
     (r"(?:second\s+half|end)\s+of\s+(?:the\s+)?day", "23:59", False),
     (r"(?:first|second)\s+half\s+of\s+(?:the\s+)?night|end\s+of\s+(?:the\s+)?night", "06:00", True),

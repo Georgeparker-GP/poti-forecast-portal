@@ -597,3 +597,23 @@ def test_storm_relative_valid_until():
     assert storm_fields_from_eng("until the first half of the night of 05, gusts 18-23 m/s",
                                  ("04/11/2026", "23:00"))["valid_until"] == "2026-11-05 06:00"
     assert storm_fields_from_eng("until the evening", None)["valid_until"] is None
+
+
+def test_storm_until_beginning_of_night():
+    from mta_parser import storm_fields_from_eng
+    eng = ("In the area of poti-Kulevi westerly/south-westely Wind will be remained of 8-13 m/s, "
+           "with occasional gusts 15-20 m/s until the beginning of the night.")
+    assert storm_fields_from_eng(eng, ("30/11/2026", "08:40"))["valid_until"] == "2026-11-30 23:59"
+
+
+def test_storm_banner_keeps_own_validity():
+    import fetch
+    from unittest import mock
+    storm = {"kind": "storm", "notes": ["a"], "notes_eng": ["a"], "valid_until": None}
+    fc = {"notes": ["b"], "notes_eng": ["b"], "valid_until": "2026-11-30 10:00"}
+    with mock.patch.object(fetch, "_forecast_advisory", return_value=fc), \
+         mock.patch.object(fetch, "_storm_advisory", return_value=dict(storm)), \
+         mock.patch.object(fetch.pathlib.Path, "exists", return_value=True), \
+         mock.patch.object(fetch.pathlib.Path, "read_text", return_value='{"entries": []}'):
+        adv = fetch.load_mta_advisory()
+    assert adv["valid_until"] is None and adv["notes"] == ["a", "b"]
