@@ -1746,7 +1746,9 @@ def load_mta_advisory():
     if fc:
         storm["notes"] = storm["notes"] + list(fc.get("notes") or [])
         storm["notes_eng"] = storm["notes_eng"] + list(fc.get("notes_eng") or [])
-        storm["valid_until"] = storm.get("valid_until") or fc.get("valid_until")
+        # ⚠ 2026-12-01: რეგულარული პროგნოზის ვადა (მაგ. 10:00) საშტორმოს ვადად
+        #   აღარ იწერება — 14/10039-ის ბანერზე „ძალაშია 10:00-მდე“ ჩანდა, თუმცა
+        #   გაფრთხილება ღამემდე მოქმედებდა. საკუთარი ვადა თუ არ აქვს, არც ჩანს.
     return storm
 
 
