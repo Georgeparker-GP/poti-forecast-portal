@@ -225,7 +225,7 @@ def _storm_issued(text: str):
 
 def _english_block(text: str) -> str:
     """ინგლისური ნაწილი "STORM WARNING"-იდან ხელმოწერის თარიღამდე."""
-    m = re.search(r"STORM\s+WARNING(.*?)(?:\n\s*\d{2}\.\d{2}\.\d{2}|$)", text or "", re.S | re.I)
+    m = re.search(r"STORM\s+WARNING(.*?)(?:\n\s*\d{1,2}\.\d{1,2}\.\d{2}|$)", text or "", re.S | re.I)
     if not m:
         return ""
     return " ".join(m.group(1).split())[:500]
@@ -366,6 +366,76 @@ def storm_fields_from_eng(eng: str, issued=None) -> dict:
     return out
 
 
+# ═══ გაუქმების ტექსტი (2026-12-01) ═══
+# 14/10087: "№14.10039 CANCELLATION The storm warning №14.10039 in the area of
+#   Poti-Kulevi is canceled. A.W. (Poti)- Wind Easterly 3-4 m/s. sea state 3
+#   (w.h 67-104 cm ) (Kulevi)- Wind Easterly 4-5 m/sec. 1.12.2026წ. 15:30 სთ"
+#   ნომერი წერტილით, თარიღი ერთნიშნა დღით, ფაქტობრივი ამინდი ახალ ფორმატში —
+#   არც ერთი არ იკითხებოდა და გაუქმება საშტორმოს ვერ ხურავდა.
+# 14/9399: სათაურში "N14/9326", ტექსტში "storm warning 14/9325" (MTA-ს
+#   შეცდომა; ნამდვილი 14/9326 იყო). ამიტომ ყველა ნახსენები ნომერი ინახება.
+_CANCEL_NO_PATS = (
+    r"^\s*[№N]?\s*(\d{1,3}[./]\d{3,6})\s+CANCEL",
+    r"^\s*[№N]\s*(\d{4,6})\s+CANCEL",
+    r"STORM\s+WARNING\s+[№N]?\s*(\d{1,3}[./]\d{3,6})\s+CANCEL",
+    r"CANCEL\w*\s+(?:THE\s+)?STORM\s+WARNING\s+[№N]?\s*(\d{1,3}[./]\d{3,6})",
+    r"s?h?torm\s+warning\s+[№N]?\s*(\d{1,3}[./]\d{3,6})\b[^.]{0,80}?\bis\s+cancel",
+    r"საშტორმო\s+გაფრთხილება\s+№?\s*(\d{1,3}[./]\d{3,6})\s*-?\s*ის\s+გაუქმება",
+)
+_DATE_TIME_RE = re.compile(r"(\d{1,2})\.(\d{1,2})\.(\d{4})\s*წ?\.?\s*(\d{1,2})[:.](\d{2})")
+
+
+def _aw_point(seg):
+    """ფაქტობრივი ამინდი ერთ პუნქტზე: ქარი, მიმართულება, ზღვა."""
+    out = {}
+    m = re.search(r"(\d+)\s*(?:-\s*(\d+))?\s*(?:[NSEW]{1,3}\s*)?m\s*/\s*s", seg, re.I)
+    if m:
+        lo = float(m.group(1)); hi = float(m.group(2) or lo)
+        out["wind_avg"], out["wind_max"] = lo, hi
+        w = re.search(r"\b((?:north|south)-?(?:east|west)erly|easterly|westerly|northerly|southerly)\b", seg, re.I)
+        d = _DIR_WORDS.get(w.group(1).lower(), "") if w else ""
+        if not d:
+            l = re.search(r"\b([NSEW]{1,3})\b", seg)
+            d = l.group(1).upper() if l else ""
+        if d:
+            out["wind_dir_txt"] = d
+            if d in COMPASS_DEG:
+                out["wind_dir"] = COMPASS_DEG[d]
+    m = re.search(r"w\.?\s*h\.?\s*\(?\s*(\d+)\s*-\s*(\d+)\s*cm", seg, re.I)
+    if m:
+        out["wave_cm"] = (float(m.group(1)), float(m.group(2)))
+    m = re.search(r"sea(?:\s+state)?\s*[:\-]?\s*(\d+)", seg, re.I)
+    if m:
+        out["sea_state"] = float(m.group(1))
+    return out
+
+
+def cancel_fields_from_eng(text: str) -> dict:
+    """გაუქმების ტექსტიდან: გაუქმებული ნომრები, თარიღი, ფაქტობრივი ამინდი."""
+    t = re.sub(r"[–—−]", "-", text or "")
+    nos = []
+    for pat in _CANCEL_NO_PATS:
+        for m in re.finditer(pat, t, re.I | re.M):
+            n = m.group(1).replace(".", "/")
+            if "/" not in n:
+                n = "14/" + n          # "N8529" — სერიის პრეფიქსი გამოტოვებულია
+            if n not in nos:
+                nos.append(n)
+    out = {"cancels": nos[0] if nos else None, "cancels_all": nos, "poti": {}, "kulevi": {}}
+    m = _DATE_TIME_RE.search(t)
+    if m:
+        out["date"] = f"{int(m.group(1)):02d}/{int(m.group(2)):02d}/{m.group(3)}"
+        out["time"] = f"{int(m.group(4)):02d}:{m.group(5)}"
+    parts = re.split(r"(?i)\ba\.\s*w\.?", t, maxsplit=1)
+    if len(parts) > 1:
+        aw = parts[1]
+        k = re.search(r"kulevi", aw, re.I)
+        poti_seg, kul_seg = (aw[:k.start()], aw[k.end():]) if k else (aw, "")
+        out["poti"] = _aw_point(poti_seg)
+        out["kulevi"] = {k2: v for k2, v in _aw_point(kul_seg).items() if k2.startswith("wind")}
+    return out
+
+
 def parse_storm_cancellation(pdf_path: str) -> dict:
     """'საშტორმო გაფრთხილების გაუქმება' — შეიცავს ფაქტიურ ამინდს.
 
@@ -385,6 +455,7 @@ def parse_storm_cancellation(pdf_path: str) -> dict:
     out = {"type": "storm_cancel", "poti": {}, "kulevi": {}}
     with pdfplumber.open(pdf_path) as pdf:
         text = pdf.pages[0].extract_text() or ""
+    out["has_cancel_text"] = bool(re.search(r"cancel", text, re.I))
 
     m = re.search(r"№\s*([\d/]+)", text)
     if m:
@@ -414,13 +485,18 @@ def parse_storm_cancellation(pdf_path: str) -> dict:
         if m:
             out["cancels"] = m.group(1)
             break
+    # ახალი ფორმატები (წერტილიანი ნომერი, რამდენიმე ნომერი) — იხ. cancel_fields_from_eng
+    _cx = cancel_fields_from_eng(text)
+    if _cx["cancels_all"]:
+        if "/" not in (out.get("cancels") or ""):
+            out["cancels"] = _cx["cancels"]
+        out["cancels_all"] = sorted(set(_cx["cancels_all"]) | ({out["cancels"]} if out.get("cancels") else set()))
 
     # ── თარიღი და დრო ──
     # "26.08.2026  09:20"  და  "16.09.2026წ. 14:20სთ."
-    m = re.search(r"(\d{2})\.(\d{2})\.(\d{4})\s*წ?\.?\s*(\d{1,2})[:.](\d{2})",
-                  text)
+    m = _DATE_TIME_RE.search(text)
     if m:
-        out["date"] = f"{m.group(1)}/{m.group(2)}/{m.group(3)}"
+        out["date"] = f"{int(m.group(1)):02d}/{int(m.group(2)):02d}/{m.group(3)}"
         out["time"] = f"{int(m.group(4)):02d}:{m.group(5)}"
 
     # ── ფოთი: "Poti - E 6-10 m/sec" ──
@@ -496,6 +572,9 @@ def parse_storm_cancellation(pdf_path: str) -> dict:
         if d:
             out["date"], out["time"] = d, t
     out["text_eng"] = _english_block(text)
+    for area in ("poti", "kulevi"):
+        for k, v in _cx[area].items():
+            out[area].setdefault(k, v)
     return out
 
 
@@ -757,7 +836,12 @@ def parse_mta_pdf(pdf_path: str, subject: str = "") -> dict:
         return parse_actual_weather(pdf_path)
     # გაუქმება ცალკე ტიპია — სხვა სტრუქტურა აქვს და ფაქტიურ ამინდს შეიცავს
     if "გაუქმებ" in s or "cancel" in s:
-        return parse_storm_cancellation(pdf_path)
+        r = parse_storm_cancellation(pdf_path)
+        # ⚠ 2026-12-01: 14/9427 ფაილის სახელში „გაუქმება“ ეწერა, PDF კი ჩვეულებრივი
+        #   საშტორმო იყო (მოგვიანებით 14/9446-მა გააუქმა). ბანერზე არ გამოჩნდა.
+        if not r.get("cancels") and not r.get("has_cancel_text"):
+            return parse_storm_warning(pdf_path)
+        return r
     if "საშტორმო" in s or "storm" in s:
         return parse_storm_warning(pdf_path)
     if "პროგნოზი" in s or "forecast" in s:

@@ -617,3 +617,45 @@ def test_storm_banner_keeps_own_validity():
          mock.patch.object(fetch.pathlib.Path, "read_text", return_value='{"entries": []}'):
         adv = fetch.load_mta_advisory()
     assert adv["valid_until"] is None and adv["notes"] == ["a", "b"]
+
+
+def test_cancel_fields_new_formats():
+    from mta_parser import cancel_fields_from_eng
+    cx = cancel_fields_from_eng(
+        "№14.10039 CANCELLATION The storm warning №14.10039 in the area of Poti-Kulevi is canceled. "
+        "A.W. (Poti)- Wind Easterly 3-4 m/s. sea state 3 (w.h 67-104 cm ) (Kulevi)- Wind Easterly "
+        "4-5 m/sec. 1.12.2026წ. 15:30 სთ")
+    assert cx["cancels"] == "14/10039"
+    assert (cx["date"], cx["time"]) == ("01/12/2026", "15:30")
+    assert cx["poti"]["wind_max"] == 4.0 and cx["poti"]["wind_dir"] == 90.0
+    assert cx["poti"]["wave_cm"] == (67.0, 104.0) and cx["kulevi"]["wind_max"] == 5.0
+    cx = cancel_fields_from_eng("N14/9326 CANCELLATION The storm warning 14/9325 in the area of "
+                                "Poti-Kulevi is canceled.")
+    assert cx["cancels"] == "14/9326" and set(cx["cancels_all"]) == {"14/9325", "14/9326"}
+    assert cancel_fields_from_eng("N8529 CANCELLATION In the area of Poti-Kulevi storm warning "
+                                  "is canceled.")["cancels"] == "14/8529"
+
+
+def test_storm_advisory_cancel_by_alt_number():
+    import fetch
+    from datetime import datetime
+    w = {"type": "storm_warning", "bulletin_no": "14/9326", "date": "07/11/2026", "time": "11:20"}
+    c = {"type": "storm_cancel", "cancels": "14/9325", "cancels_all": ["14/9325", "14/9326"],
+         "date": "08/11/2026", "time": "09:20"}
+    now = datetime(2026, 11, 8, 10, 0, tzinfo=fetch.TBILISI_TZ)
+    assert fetch._storm_advisory([w], now) is not None
+    assert fetch._storm_advisory([w, c], now) is None
+
+
+def test_repair_retypes_misnamed_warning():
+    import mta_ingest
+    log = {"entries": [{"type": "storm_cancel", "bulletin_no": "14/9427",
+                        "source_file": "საშტორმო_გაფრთხილება_ფოთი_№_14.9427_გაუქმება_11.11.2026წ._02.10_სთ..pdf",
+                        "text_eng": "In the area of Poti-Kulevi Easterly wind will be remained in 8-13 m/sec. "
+                                    "with occasionall gust 15-20 m/sec.",
+                        "poti": {}, "kulevi": {}}]}
+    mta_ingest._repair_storm_entries(log)
+    assert mta_ingest._repair_storm_entries(log) == 0
+    e = log["entries"][0]
+    assert e["type"] == "storm_warning" and e["bulletin_no"] == "14/9427"
+    assert e["forecast"]["gust_range"] == (15.0, 20.0)

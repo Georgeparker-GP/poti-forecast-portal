@@ -1664,7 +1664,9 @@ def _storm_advisory(entries, now=None):
             ct = _mta_entry_dt(c)
             if ct and ct > now:
                 continue          # ჯერ არ გამოცემულა (ისტორიის გადათვლისას)
-            if no and c.get("cancels") == no:
+            # cancels_all — ყველა ნახსენები ნომერი (MTA ზოგჯერ სათაურსა და
+            # ტექსტში სხვადასხვას წერს, მაგ. 14/9326 და 14/9325)
+            if no and (c.get("cancels") == no or no in (c.get("cancels_all") or [])):
                 cancelled = True
             # ნომერი ვერ ამოიკითხა — ნებისმიერი გვიანდელი გაუქმება ხურავს
             elif not c.get("cancels") and ct and ct >= t:

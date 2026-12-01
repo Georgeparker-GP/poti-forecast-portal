@@ -19,7 +19,7 @@ from collections import Counter
 from datetime import datetime, timezone, timedelta
 
 from mta_parser import (parse_mta_pdf, wave_cm_to_m, storm_fields_from_eng, _storm_phenomena,
-                        _split_wind_gust, forecast_valid)
+                        _split_wind_gust, forecast_valid, cancel_fields_from_eng)
 
 TBILISI_TZ   = timezone(timedelta(hours=4))
 BULLETIN_DIR = "mta_bulletins"
@@ -190,12 +190,41 @@ def _repair_storm_entries(dblog: dict) -> int:
     n = 0
     for e in dblog.get("entries", []):
         src = e.get("source_file") or ""
-        if e.get("type") == "storm_warning" and "გაუქმებ" in src:
+        if e.get("type") == "storm_warning" and "გაუქმებ" in src and not e.get("retyped_from"):
             e["type"] = "storm_cancel"
             e["cancels"] = _bulletin_no_from_name(src)
             e["bulletin_no"] = None          # სახელიდან აღებული — გაუქმებულისაა
             e["bulletin_no_source"] = "repaired"
             n += 1
+        # 2026-12-01: გაუქმების ახალი ფორმატები (იხ. cancel_fields_from_eng) —
+        #   წერტილიანი ნომერი, ერთნიშნა დღე, A.W.-ს ახალი ჩანაწერი. ასევე
+        #   საშტორმო, რომელიც სახელის გამო გაუქმებად ჩაიწერა (14/9427).
+        if e.get("type") == "storm_cancel" and e.get("text_eng"):
+            te = e["text_eng"]
+            if not e.get("cancels") and not re.search(r"cancel", te, re.I):
+                e["type"] = "storm_warning"
+                e.pop("cancels", None)
+                e["retyped_from"] = "storm_cancel"
+                n += 1
+            else:
+                cx = cancel_fields_from_eng(te)
+                if cx["cancels"] and "/" not in (e.get("cancels") or ""):
+                    e["cancels"] = cx["cancels"]
+                    n += 1
+                allc = sorted(set(cx["cancels_all"]) | ({e["cancels"]} if e.get("cancels") else set()))
+                if allc and e.get("cancels_all") != allc:
+                    e["cancels_all"] = allc
+                    n += 1
+                if cx.get("date") and not e.get("date"):
+                    e["date"], e["time"] = cx["date"], cx["time"]
+                    n += 1
+                for area in ("poti", "kulevi"):
+                    cur = e.get(area) if isinstance(e.get(area), dict) else {}
+                    add = {k: v for k, v in cx[area].items() if k not in cur}
+                    if add:
+                        cur.update(add)
+                        e[area] = cur
+                        n += 1
         if e.get("type") in ("storm_warning", "storm_cancel") and not e.get("date"):
             d, t = _dt_from_name(src)
             if d:
