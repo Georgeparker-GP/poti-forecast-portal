@@ -553,109 +553,127 @@ class EastStormTest(unittest.TestCase):
         self.assertEqual(fetch.THRESHOLDS["crane_height_factor"], 1.09)
 
 
+
+# ⚠ 2026-12-01: ეს ტესტები ადრე მოდულის დონის ფუნქციები იყო — `unittest discover`
+#   მათ ვერ ხედავს და CI-ში არ ეშვებოდა. ახლა TestCase-შია.
+class MtaFormatsTest(unittest.TestCase):
+    def test_forecast_wind_cell_with_gust(self):
+        from mta_parser import _split_wind_gust
+        assert _split_wind_gust("10-15\nდაქროლვა\nWith gusts 18-23") == ("10-15", (18.0, 23.0))
+        assert _split_wind_gust("8-13\nდროგამოშვებით\nდაქროლვა\nOccasional gusts\n15-18") == ("8-13", (15.0, 18.0))
+        assert _split_wind_gust("6-11") == ("6-11", None)
+
+
+    def test_forecast_valid_ignores_footer(self):
+        from mta_parser import forecast_valid
+        txt = ("10/15/2026 სსიპ ... ტელ: +995 422 27 49 25/26 ... 15/10/ 2026 წ. 10:00 სთ-დან "
+               "Poti Kulevi დღე ღამე 16/10/ 2026 წ. 10:00 სთ-მდე")
+        assert forecast_valid(txt) == "15/10/2026 წ. 10:00 სთ-დან 16/10/2026 წ. 10:00 სთ-მდე"
+        txt2 = "30/09/ 2026 წ. ფოთი ყულევი 10:00 სთ-დან Poti დღე 01/10/ 2026 წ. Day Night 10:00 სთ-მდე"
+        assert forecast_valid(txt2) == "30/09/2026 წ. 10:00 სთ-დან 01/10/2026 წ. 10:00 სთ-მდე"
+
+
+    def test_mta_precip_note(self):
+        from fetch import _fmt_mta_precip
+        assert _fmt_mta_precip("ხანმოკლე\nწვიმა,ელჭექი\nBriefly\nrain,Thunderstorm") == (
+            "ნალექი: ხანმოკლე წვიმა, ელჭექი", "precipitation: briefly rain, thunderstorm")
+        assert _fmt_mta_precip("უნალექოდ\nNo precipitation") is None
+        assert _fmt_mta_precip("უმეტესად უნალექოდ\nMainly dry") is None
+        assert _fmt_mta_precip(None) is None
+
+
+    def test_storm_relative_valid_until(self):
+        from mta_parser import storm_fields_from_eng
+        eng = ("14/9818 CHANGE In the Poti–Kulevi sea area, from the end of the day 24/11/26 - until the "
+               "morning of 26/11/26, Northwesterly/Westerly winds of 10–15 m/s is expected , with gusts of "
+               "17–20 m/s. From the morning of 25/11/26, 13–18 m/s, with occasional gusts of 22–27 m/s.")
+        ex = storm_fields_from_eng(eng, ("24/11/2026", "15:30"))
+        assert ex["valid_until"] == "2026-11-26 12:00"
+        assert ex["forecast"]["gust_range"] == (22.0, 27.0)
+        assert storm_fields_from_eng("wind 15-20 m/s until the end of the day 15.",
+                                     ("14/10/2026", "22:00"))["valid_until"] == "2026-10-15 23:59"
+        assert storm_fields_from_eng("until end of the night, gusts 15-20 m/s",
+                                     ("20/11/2026", "12:15"))["valid_until"] == "2026-11-21 06:00"
+        assert storm_fields_from_eng("until the first half of the night of 05, gusts 18-23 m/s",
+                                     ("04/11/2026", "23:00"))["valid_until"] == "2026-11-05 06:00"
+        assert storm_fields_from_eng("until the evening", None)["valid_until"] is None
+
+
+    def test_storm_until_beginning_of_night(self):
+        from mta_parser import storm_fields_from_eng
+        eng = ("In the area of poti-Kulevi westerly/south-westely Wind will be remained of 8-13 m/s, "
+               "with occasional gusts 15-20 m/s until the beginning of the night.")
+        assert storm_fields_from_eng(eng, ("30/11/2026", "08:40"))["valid_until"] == "2026-11-30 23:59"
+
+
+    def test_storm_banner_keeps_own_validity(self):
+        import fetch
+        from unittest import mock
+        storm = {"kind": "storm", "notes": ["a"], "notes_eng": ["a"], "valid_until": None}
+        fc = {"notes": ["b"], "notes_eng": ["b"], "valid_until": "2026-11-30 10:00"}
+        with mock.patch.object(fetch, "_forecast_advisory", return_value=fc), \
+             mock.patch.object(fetch, "_storm_advisory", return_value=dict(storm)), \
+             mock.patch.object(fetch.pathlib.Path, "exists", return_value=True), \
+             mock.patch.object(fetch.pathlib.Path, "read_text", return_value='{"entries": []}'):
+            adv = fetch.load_mta_advisory()
+        assert adv["valid_until"] is None and adv["notes"] == ["a", "b"]
+
+
+    def test_cancel_fields_new_formats(self):
+        from mta_parser import cancel_fields_from_eng
+        cx = cancel_fields_from_eng(
+            "№14.10039 CANCELLATION The storm warning №14.10039 in the area of Poti-Kulevi is canceled. "
+            "A.W. (Poti)- Wind Easterly 3-4 m/s. sea state 3 (w.h 67-104 cm ) (Kulevi)- Wind Easterly "
+            "4-5 m/sec. 1.12.2026წ. 15:30 სთ")
+        assert cx["cancels"] == "14/10039"
+        assert (cx["date"], cx["time"]) == ("01/12/2026", "15:30")
+        assert cx["poti"]["wind_max"] == 4.0 and cx["poti"]["wind_dir"] == 90.0
+        assert cx["poti"]["wave_cm"] == (67.0, 104.0) and cx["kulevi"]["wind_max"] == 5.0
+        cx = cancel_fields_from_eng("N14/9326 CANCELLATION The storm warning 14/9325 in the area of "
+                                    "Poti-Kulevi is canceled.")
+        assert cx["cancels"] == "14/9326" and set(cx["cancels_all"]) == {"14/9325", "14/9326"}
+        assert cancel_fields_from_eng("N8529 CANCELLATION In the area of Poti-Kulevi storm warning "
+                                      "is canceled.")["cancels"] == "14/8529"
+
+
+    def test_storm_advisory_cancel_by_alt_number(self):
+        import fetch
+        from datetime import datetime
+        w = {"type": "storm_warning", "bulletin_no": "14/9326", "date": "07/11/2026", "time": "11:20"}
+        c = {"type": "storm_cancel", "cancels": "14/9325", "cancels_all": ["14/9325", "14/9326"],
+             "date": "08/11/2026", "time": "09:20"}
+        now = datetime(2026, 11, 8, 10, 0, tzinfo=fetch.TBILISI_TZ)
+        assert fetch._storm_advisory([w], now) is not None
+        assert fetch._storm_advisory([w, c], now) is None
+
+
+    def test_repair_retypes_misnamed_warning(self):
+        import mta_ingest
+        log = {"entries": [{"type": "storm_cancel", "bulletin_no": "14/9427",
+                            "source_file": "საშტორმო_გაფრთხილება_ფოთი_№_14.9427_გაუქმება_11.11.2026წ._02.10_სთ..pdf",
+                            "text_eng": "In the area of Poti-Kulevi Easterly wind will be remained in 8-13 m/sec. "
+                                        "with occasionall gust 15-20 m/sec.",
+                            "poti": {}, "kulevi": {}}]}
+        mta_ingest._repair_storm_entries(log)
+        assert mta_ingest._repair_storm_entries(log) == 0
+        e = log["entries"][0]
+        assert e["type"] == "storm_warning" and e["bulletin_no"] == "14/9427"
+        assert e["forecast"]["gust_range"] == (15.0, 20.0)
+
+    def test_notifier_failure_does_not_stop_others(self):
+        calls = []
+        boom = mock.Mock(side_effect=KeyError("wave_period"), __name__="send_telegram")
+        ok = lambda name: mock.Mock(side_effect=lambda o: calls.append(name), __name__=name)
+        with mock.patch.object(fetch, "send_telegram", boom), \
+             mock.patch.object(fetch, "send_sos_alert", ok("sos")), \
+             mock.patch.object(fetch, "send_squall_alert", ok("squall")), \
+             mock.patch.object(fetch, "send_digest_telegram", ok("digest")), \
+             mock.patch.object(fetch, "send_shift_handover_telegram", ok("shift")), \
+             mock.patch.object(fetch, "send_failure_alert") as fail:
+            fetch._run_notifiers({})
+        assert calls == ["sos", "squall", "digest", "shift"]
+        assert fail.call_count == 1 and "send_telegram" in fail.call_args[0][0]
+
+
 if __name__ == "__main__":
     unittest.main()
-
-
-def test_forecast_wind_cell_with_gust():
-    from mta_parser import _split_wind_gust
-    assert _split_wind_gust("10-15\nდაქროლვა\nWith gusts 18-23") == ("10-15", (18.0, 23.0))
-    assert _split_wind_gust("8-13\nდროგამოშვებით\nდაქროლვა\nOccasional gusts\n15-18") == ("8-13", (15.0, 18.0))
-    assert _split_wind_gust("6-11") == ("6-11", None)
-
-
-def test_forecast_valid_ignores_footer():
-    from mta_parser import forecast_valid
-    txt = ("10/15/2026 სსიპ ... ტელ: +995 422 27 49 25/26 ... 15/10/ 2026 წ. 10:00 სთ-დან "
-           "Poti Kulevi დღე ღამე 16/10/ 2026 წ. 10:00 სთ-მდე")
-    assert forecast_valid(txt) == "15/10/2026 წ. 10:00 სთ-დან 16/10/2026 წ. 10:00 სთ-მდე"
-    txt2 = "30/09/ 2026 წ. ფოთი ყულევი 10:00 სთ-დან Poti დღე 01/10/ 2026 წ. Day Night 10:00 სთ-მდე"
-    assert forecast_valid(txt2) == "30/09/2026 წ. 10:00 სთ-დან 01/10/2026 წ. 10:00 სთ-მდე"
-
-
-def test_mta_precip_note():
-    from fetch import _fmt_mta_precip
-    assert _fmt_mta_precip("ხანმოკლე\nწვიმა,ელჭექი\nBriefly\nrain,Thunderstorm") == (
-        "ნალექი: ხანმოკლე წვიმა, ელჭექი", "precipitation: briefly rain, thunderstorm")
-    assert _fmt_mta_precip("უნალექოდ\nNo precipitation") is None
-    assert _fmt_mta_precip("უმეტესად უნალექოდ\nMainly dry") is None
-    assert _fmt_mta_precip(None) is None
-
-
-def test_storm_relative_valid_until():
-    from mta_parser import storm_fields_from_eng
-    eng = ("14/9818 CHANGE In the Poti–Kulevi sea area, from the end of the day 24/11/26 - until the "
-           "morning of 26/11/26, Northwesterly/Westerly winds of 10–15 m/s is expected , with gusts of "
-           "17–20 m/s. From the morning of 25/11/26, 13–18 m/s, with occasional gusts of 22–27 m/s.")
-    ex = storm_fields_from_eng(eng, ("24/11/2026", "15:30"))
-    assert ex["valid_until"] == "2026-11-26 12:00"
-    assert ex["forecast"]["gust_range"] == (22.0, 27.0)
-    assert storm_fields_from_eng("wind 15-20 m/s until the end of the day 15.",
-                                 ("14/10/2026", "22:00"))["valid_until"] == "2026-10-15 23:59"
-    assert storm_fields_from_eng("until end of the night, gusts 15-20 m/s",
-                                 ("20/11/2026", "12:15"))["valid_until"] == "2026-11-21 06:00"
-    assert storm_fields_from_eng("until the first half of the night of 05, gusts 18-23 m/s",
-                                 ("04/11/2026", "23:00"))["valid_until"] == "2026-11-05 06:00"
-    assert storm_fields_from_eng("until the evening", None)["valid_until"] is None
-
-
-def test_storm_until_beginning_of_night():
-    from mta_parser import storm_fields_from_eng
-    eng = ("In the area of poti-Kulevi westerly/south-westely Wind will be remained of 8-13 m/s, "
-           "with occasional gusts 15-20 m/s until the beginning of the night.")
-    assert storm_fields_from_eng(eng, ("30/11/2026", "08:40"))["valid_until"] == "2026-11-30 23:59"
-
-
-def test_storm_banner_keeps_own_validity():
-    import fetch
-    from unittest import mock
-    storm = {"kind": "storm", "notes": ["a"], "notes_eng": ["a"], "valid_until": None}
-    fc = {"notes": ["b"], "notes_eng": ["b"], "valid_until": "2026-11-30 10:00"}
-    with mock.patch.object(fetch, "_forecast_advisory", return_value=fc), \
-         mock.patch.object(fetch, "_storm_advisory", return_value=dict(storm)), \
-         mock.patch.object(fetch.pathlib.Path, "exists", return_value=True), \
-         mock.patch.object(fetch.pathlib.Path, "read_text", return_value='{"entries": []}'):
-        adv = fetch.load_mta_advisory()
-    assert adv["valid_until"] is None and adv["notes"] == ["a", "b"]
-
-
-def test_cancel_fields_new_formats():
-    from mta_parser import cancel_fields_from_eng
-    cx = cancel_fields_from_eng(
-        "№14.10039 CANCELLATION The storm warning №14.10039 in the area of Poti-Kulevi is canceled. "
-        "A.W. (Poti)- Wind Easterly 3-4 m/s. sea state 3 (w.h 67-104 cm ) (Kulevi)- Wind Easterly "
-        "4-5 m/sec. 1.12.2026წ. 15:30 სთ")
-    assert cx["cancels"] == "14/10039"
-    assert (cx["date"], cx["time"]) == ("01/12/2026", "15:30")
-    assert cx["poti"]["wind_max"] == 4.0 and cx["poti"]["wind_dir"] == 90.0
-    assert cx["poti"]["wave_cm"] == (67.0, 104.0) and cx["kulevi"]["wind_max"] == 5.0
-    cx = cancel_fields_from_eng("N14/9326 CANCELLATION The storm warning 14/9325 in the area of "
-                                "Poti-Kulevi is canceled.")
-    assert cx["cancels"] == "14/9326" and set(cx["cancels_all"]) == {"14/9325", "14/9326"}
-    assert cancel_fields_from_eng("N8529 CANCELLATION In the area of Poti-Kulevi storm warning "
-                                  "is canceled.")["cancels"] == "14/8529"
-
-
-def test_storm_advisory_cancel_by_alt_number():
-    import fetch
-    from datetime import datetime
-    w = {"type": "storm_warning", "bulletin_no": "14/9326", "date": "07/11/2026", "time": "11:20"}
-    c = {"type": "storm_cancel", "cancels": "14/9325", "cancels_all": ["14/9325", "14/9326"],
-         "date": "08/11/2026", "time": "09:20"}
-    now = datetime(2026, 11, 8, 10, 0, tzinfo=fetch.TBILISI_TZ)
-    assert fetch._storm_advisory([w], now) is not None
-    assert fetch._storm_advisory([w, c], now) is None
-
-
-def test_repair_retypes_misnamed_warning():
-    import mta_ingest
-    log = {"entries": [{"type": "storm_cancel", "bulletin_no": "14/9427",
-                        "source_file": "საშტორმო_გაფრთხილება_ფოთი_№_14.9427_გაუქმება_11.11.2026წ._02.10_სთ..pdf",
-                        "text_eng": "In the area of Poti-Kulevi Easterly wind will be remained in 8-13 m/sec. "
-                                    "with occasionall gust 15-20 m/sec.",
-                        "poti": {}, "kulevi": {}}]}
-    mta_ingest._repair_storm_entries(log)
-    assert mta_ingest._repair_storm_entries(log) == 0
-    e = log["entries"][0]
-    assert e["type"] == "storm_warning" and e["bulletin_no"] == "14/9427"
-    assert e["forecast"]["gust_range"] == (15.0, 20.0)

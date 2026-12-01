@@ -40,5 +40,7 @@ jobs:
             echo "ცვლილება არ არის."
           else
             git commit -m "შედარების ანგარიში ($(date -u +%Y-%m-%d))"
-            git push
+            # საათობრივი განახლება შეიძლება იმავე წუთს ჩაიწეროს — ჯერ rebase
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi

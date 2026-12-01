@@ -3052,6 +3052,28 @@ def build_output(consensus, sources_used, daily=None, models_now=None):
 #  7.  მთავარი
 # ═══════════════════════════════════════════════════════════════
 
+def _run_notifiers(output: dict):
+    """Telegram შეტყობინებები — თითოეული ცალკე დაცული.
+
+    ⚠ 2026-12-01: ადრე ერთის გამონაკლისი (მაგ. ფორმატირებაში) მთელ
+      გაშვებას აგდებდა: data.json და ქეშები არ აიტვირთებოდა, MTA-ს
+      ბიჯები არ ეშვებოდა, ხოლო უკვე გაგზავნილი სტატუსის ცვლილება
+      მომდევნო საათში მეორედ მიდიოდა (ქეში commit-ში არ მოხვდა).
+    """
+    for notify in (send_telegram, send_sos_alert, send_squall_alert,
+                   send_digest_telegram, send_shift_handover_telegram):
+        try:
+            notify(output)
+        except Exception as e:
+            log.exception(f"{notify.__name__} ჩავარდა — დანარჩენი გრძელდება")
+            send_failure_alert(
+                f"⚠️ <b>ფოთის პორტი — შეტყობინება ვერ გაიგზავნა</b>\n"
+                f"<code>{html.escape(notify.__name__)}: "
+                f"{html.escape(f'{type(e).__name__}: {e}')}</code>\n"
+                f"პორტალის მონაცემები განახლდა."
+            )
+
+
 THROTTLE_MINUTES = 30
 
 
@@ -3231,12 +3253,7 @@ def main():
         with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
             json.dump(output, f, ensure_ascii=False, indent=2)
 
-        # Telegram შეტყობინება (სტატუსის ცვლილებაზე)
-        send_telegram(output)
-        send_sos_alert(output)
-        send_squall_alert(output)
-        send_digest_telegram(output)
-        send_shift_handover_telegram(output)
+        _run_notifiers(output)
 
         s = output["summary_24h"]
         log.info("══ შედეგი ══")
