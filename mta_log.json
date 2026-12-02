@@ -36474,9 +36474,68 @@
         "wind_overlap": "0/4",
         "wave_overlap": "3/4"
       }
+    },
+    {
+      "ingested_at": "2026-12-02 05:07",
+      "source_file": "ფაქტიური_ამინდი_ფოთი_№_14.10122_02.12.2026_წ._04_სთ..pdf",
+      "type": "actual",
+      "poti": {
+        "wind_dir": 71.0,
+        "wind_avg": 4.0,
+        "wind_max": 6.0,
+        "wave_cm": [
+          47.0,
+          66.0
+        ],
+        "sea_state": [
+          2.0,
+          3.0
+        ],
+        "sea_level": null,
+        "rip_current": null,
+        "sea_temp": 13.0,
+        "vis_miles": 10.0,
+        "cloud": "მოღრუბლული\nCloudy",
+        "precip": "უნალექო No\npresipitation",
+        "air_temp": 8.0,
+        "humidity": 91.0,
+        "pressure": 1024.5
+      },
+      "bulletin_no": "14/10122",
+      "date": "02 / დეკემბერი / 2026",
+      "time": "04:00",
+      "bulletin_no_source": "pdf",
+      "vs_portal": {
+        "wind_mta": 6.0,
+        "wind_portal": 6.76,
+        "wind_portal_raw": 5.2,
+        "wind_delta": -0.76,
+        "wind_avg_mta": 4.0,
+        "wind_avg_portal": 4.33,
+        "wind_avg_portal_raw": 3.33,
+        "wind_avg_delta": -0.33,
+        "wave_mta": 0.56,
+        "wave_portal": 0.43,
+        "wave_delta": 0.13,
+        "dir_mta": 71.0,
+        "dir_portal": 123.0,
+        "dir_delta": 52.0,
+        "vis_mta_km": 18.52,
+        "vis_portal_km": 14.26,
+        "vis_capped": true,
+        "vis_flag": "portal_below",
+        "air_temp_mta": 8.0,
+        "air_temp_portal": 10.2,
+        "air_temp_delta": -2.2,
+        "sea_temp_mta": 13.0,
+        "sea_temp_portal": 15.3,
+        "sea_temp_delta": -2.3
+      },
+      "portal_time": "2026-12-02T04:00",
+      "portal_hour_exact": true
     }
   ],
-  "last_ingest": "2026-12-01 22:07",
+  "last_ingest": "2026-12-02 05:07",
   "storm_windows": [
     {
       "warning": "14/6882",
@@ -36752,12 +36811,7 @@
       "cancel": "14/10087",
       "issued": "2026-11-30T08:40",
       "cancelled": "2026-12-01T15:30",
-      "duration_h": 30.8,
-      "portal_hours": 15,
-      "portal_statuses": {
-        "operational": 15
-      },
-      "calm_tail_h": 15
+      "duration_h": 30.8
     }
   ]
 }
