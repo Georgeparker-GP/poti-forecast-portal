@@ -419,9 +419,10 @@ class GustClampTest(unittest.TestCase):
 
 class GustCalibrationTest(unittest.TestCase):
     def test_consensus_gust_calibrated_raw_kept(self):
-        src = _hours(1, wind_speed=8.0, wind_gusts=14.0, wind_direction=270.0,
+        # 180° — ზოგადი ×1.3 (დასავლეთს 2026-12-04-დან ×1.47 აქვს)
+        src = _hours(1, wind_speed=8.0, wind_gusts=14.0, wind_direction=180.0,
                      precipitation=0.0, visibility_km=10.0)
-        sea = _hours(1, wave_height=0.4, wave_period=4.0, wave_direction=270.0)
+        sea = _hours(1, wave_height=0.4, wave_period=4.0, wave_direction=180.0)
         h = fetch.compute_consensus(src, None, None, None, sea, None, None, None)[0]
         self.assertEqual(h["wind_gusts_raw"], 14.0)
         self.assertEqual(h["wind_gusts"], round(14.0 * fetch.GUST_CALIBRATION, 2))
@@ -530,7 +531,8 @@ class EastStormTest(unittest.TestCase):
 
     def test_east_strong_factor(self):
         self.assertEqual(self._h(14.7, 85)["wind_gusts"], round(14.7 * 1.4, 2))
-        self.assertEqual(self._h(14.7, 270)["wind_gusts"], round(14.7 * 1.3, 2))
+        self.assertEqual(self._h(14.7, 180)["wind_gusts"], round(14.7 * 1.3, 2))
+        self.assertEqual(self._h(14.7, 270)["wind_gusts"], round(14.7 * 1.47, 2))
         self.assertEqual(self._h(9.0, 85)["wind_gusts"], round(9.0 * 1.3, 2))   # სუსტი — ×1.3
 
     def test_crane_height_threshold(self):
@@ -673,6 +675,26 @@ class MtaFormatsTest(unittest.TestCase):
             fetch._run_notifiers({})
         assert calls == ["sos", "squall", "digest", "shift"]
         assert fail.call_count == 1 and "send_telegram" in fail.call_args[0][0]
+
+    def test_west_calibration(self):
+        g, east = fetch._calibrate_gust(12.4, 280.0)
+        assert round(g, 2) == round(12.4 * 1.47, 2) and not east
+        assert round(fetch._calibrate_gust(10.0, 200.0)[0], 2) == 13.0      # სამხრეთი — ×1.3
+        assert round(fetch._calibrate_gust(12.0, 90.0)[0], 2) == 16.8       # აღმოსავლეთი — ×1.4
+        # 04.12 15:00: 13.5 × 1.47 = 19.85 → ამწის ზღვარი (19.7 10 მ-ზე) გადალახულია
+        assert fetch._compute_status(9.0, 13.5 * 1.47, 0.5, 10)[0] == "suspended"
+
+    def test_storm_wave_from_forecast_part(self):
+        from mta_parser import storm_fields_from_eng
+        ex = storm_fields_from_eng(
+            "In the Poti-Kulevi sea area , Westerly winds of 10-15 m/s will persist,with occasional "
+            "gusts of 18-23 m/s will persist. Sea state of 3-4/4 (wave height: 100-250 cm) , "
+            "subsequently increasing from the end of the day on 04/12/26 until the evening of 05/12/26 "
+            "to sea state 4–5 (wave height 180–350 cm). Actual Weather : Poti : SW 10-15 m/s. "
+            "Sea 3 (w.h.65-115cm).", ("04/12/2026", "11:00"))
+        assert ex["forecast"]["wave_cm"] == (180.0, 350.0) and ex["forecast"]["sea_state"] == 5.0
+        assert ex["poti"]["wave_cm"] == (65.0, 115.0) and ex["poti"]["wind_range"] == (10.0, 15.0)
+        assert ex["valid_until"] == "2026-12-05 23:59"
 
 
 if __name__ == "__main__":

@@ -236,6 +236,16 @@ def _repair_storm_entries(dblog: dict) -> int:
         if e.get("type") == "storm_warning" and e.get("text_eng"):
             ex = storm_fields_from_eng(e["text_eng"], (e.get("date"), e.get("time")))
             changed = False
+            # 2026-12-04: პროგნოზის ტალღა ფაქტობრივიდან იკითხებოდა — ეს ველი
+            #   text_eng-ის პროგნოზის ნაწილიდან გადაიწერება (არა მხოლოდ ივსება).
+            fc0 = e.get("forecast") if isinstance(e.get("forecast"), dict) else {}
+            _n = lambda v: list(v) if isinstance(v, (list, tuple)) else v
+            for k in ("wave_cm", "sea_state"):
+                v = ex["forecast"].get(k)
+                if v is not None and _n(fc0.get(k)) != _n(v):
+                    fc0[k] = _n(v)
+                    changed = True
+            e["forecast"] = fc0
             for blk in ("forecast", "poti"):
                 cur = e.get(blk) if isinstance(e.get(blk), dict) else {}
                 for k, v in ex[blk].items():
