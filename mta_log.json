@@ -15752,7 +15752,12 @@
       "ingested_at": "2026-10-16 21:07",
       "source_file": "საშტორმო_გაფრთხილება_ფოთი_№_14.8606_16.10.2026წ._20.30_სთ..pdf",
       "type": "storm_warning",
-      "poti": {},
+      "poti": {
+        "wave_cm": [
+          88.0,
+          161.0
+        ]
+      },
       "bulletin_no": "14/8606",
       "forecast": {},
       "text_eng": "In the area of Poti-Kulevi, Sea state 3-4/4 (W.h 80-170/125-250სმ.) will persist. A.W (Poti) sea state (w.h 88-161cm ).",
@@ -16473,7 +16478,13 @@
       "ingested_at": "2026-10-18 07:07",
       "source_file": "საშტორმო_გაფრთხილება_ფოთი_№_14.8640_18.10.2026წ._06.15_სთ..pdf",
       "type": "storm_warning",
-      "poti": {},
+      "poti": {
+        "wind_range": [
+          12.0,
+          17.0
+        ],
+        "wind_dir_txt": "E"
+      },
       "bulletin_no": "14/8640",
       "forecast": {
         "wind_range": [
@@ -16484,6 +16495,10 @@
         "gust_range": [
           17.0,
           20.0
+        ],
+        "wave_cm": [
+          150.0,
+          400.0
         ]
       },
       "text_eng": "In the area of Poti-Kulevi , Easterly wind of 10-15 m/sec. with occasional gusts of 17-20 m/sec.will persist until the second half of the day. From the second half of the day, South-Westerly/Westerly wind is expected to strengthen to 10-15 m/sec. with occasional gusts of 20-25 m/sec. until evening . Sea state is expected to be 3-4/4 (w.h. 80-170/125-250 cm). From the morning of 19/10/26 until the second half of the night 4-5/5 (w.h. 150-300/250-400 cm). A.W.: Poti - Easterly wind 12-17 m/sec. Ku",
@@ -22177,7 +22192,11 @@
           5.0,
           8.0
         ],
-        "wind_dir_txt": "SE"
+        "wind_dir_txt": "SE",
+        "wave_cm": [
+          112.0,
+          151.0
+        ]
       },
       "bulletin_no": "14/9107",
       "forecast": {
@@ -24519,7 +24538,12 @@
         "gust_range": [
           18.0,
           23.0
-        ]
+        ],
+        "wave_cm": [
+          150.0,
+          500.0
+        ],
+        "sea_state": 6.0
       },
       "text_eng": "In the area of Poti-Kulevi, from the second half of the night a strengthening of westerly/south-westerly wind is expected until the first half of the night of 05.11.2026-06.11.2026 reaching 9-14 m/s, with occasional gusts of 18-23 m/s. A Sea state of 3-4/4 (w.h. 80-200/125-250cm.) will be remained. further intensification from the beginning of the day on 05.11.2026-. 06.11.2026 untill the morning sea state 4-5/5-6 (w.h. 150-350/250-500cm.). A.W. Poti-SW 9-10 m/sec. Sea 3-4 state Kulevi - S 10-12",
       "phenomena": [
@@ -25456,7 +25480,12 @@
         "gust_range": [
           17.0,
           22.0
-        ]
+        ],
+        "wave_cm": [
+          150.0,
+          500.0
+        ],
+        "sea_state": 6.0
       },
       "text_eng": "14/9265 CHANGE In the area of Poti-Kulevi,westerly/south-westerly wind intensification is expected 8-13 m/s, with occasional gusts of 17-22 m/s. A Sea state of 3-4/4 (w.h. 80-200/125-250cm.) will be remained. further intensification from evening A sea state of 4-5/5 (w.h. 150-350/250-500cm.) is expected. From the evening of November 8, 2026 to the beginning of the day on November 9, sea state 5/5-6 points (wave height 250-400/250-480 cm). A.W. Poti- E 3-4 m/sec. Sea 3-4 state. Kulevi - NE 3-4 m/",
       "phenomena": [
@@ -28839,7 +28868,11 @@
           3.0,
           4.0
         ],
-        "wind_dir_txt": "E"
+        "wind_dir_txt": "E",
+        "wave_cm": [
+          78.0,
+          144.0
+        ]
       },
       "bulletin_no": "14/9551",
       "forecast": {
@@ -28847,7 +28880,12 @@
         "gust_range": [
           20.0,
           25.0
-        ]
+        ],
+        "wave_cm": [
+          150.0,
+          480.0
+        ],
+        "sea_state": 6.0
       },
       "text_eng": "In the area of Poti-Kulevi, a sea states of 3-4/4 (w.h 70-170/125-250 cm.) will be maintained . In the daytime further intensification to a sea state of 4-5/5-6 (w.h 150-300/250-480cm. ) is expected until the end of the night. from the morning westerly/south-westerly wind intensification is expected up to 10-15 m/s, with occasional gusts of 20-25 m/s until the evening. A.W. Poti E 3-4 m/sec. Sea 3-4 (w.h.78-144 cm.) Kulevi - E 3-4 m/sec.",
       "phenomena": [
@@ -30874,7 +30912,12 @@
         "gust_range": [
           20.0,
           25.0
-        ]
+        ],
+        "wave_cm": [
+          150.0,
+          350.0
+        ],
+        "sea_state": 5.0
       },
       "text_eng": "In the area of Poti-Kulevi Westerly/South -Westerly wind intensification is expected in 10-15 m/sec.The first half of the night with occasionally gust 20- 25 m/sec. Sea 3-4/ 4 (w.h. 80-170/125-250 cm.). Further intensification Sea 4-5 (w.h. 150-350 cm.). a.w.Poti- wind E 10-13 m/sec.",
       "phenomena": [
@@ -31274,7 +31317,12 @@
         "gust_range": [
           15.0,
           20.0
-        ]
+        ],
+        "wave_cm": [
+          80.0,
+          250.0
+        ],
+        "sea_state": 4.0
       },
       "text_eng": "14/9716 CHANGE In the area of Poti-Kulevi,Easterly wind intensification will be maintained 8-13 m/s, with occasional gusts of 15-20 m/s until end of the night. A Sea state of 4/3-4 (w.h. 125-250/80-180cm.) will be remained. A.W. Poti- E 12-15 m/sec. Sea 4 state (w.h 129-225 სმ.) Kulevi - NE 11-16 m/sec.",
       "phenomena": [
@@ -31840,13 +31888,19 @@
       "ingested_at": "2026-11-21 20:09",
       "source_file": "საშტორმო_გაფრთხილება_ფოთი_№_14.9781_21.11.2026წ._20.10_სთ..pdf",
       "type": "storm_warning",
-      "poti": {},
+      "poti": {
+        "wind_range": [
+          10.0,
+          15.0
+        ],
+        "wind_dir_txt": "SW"
+      },
       "bulletin_no": "14/9781",
       "forecast": {
-        "sea_state": 3.0,
+        "sea_state": 4.0,
         "wave_cm": [
-          65.0,
-          115.0
+          180.0,
+          350.0
         ],
         "wind_range": [
           9.0,
@@ -32709,7 +32763,11 @@
           11.0,
           14.0
         ],
-        "wind_dir_txt": "E"
+        "wind_dir_txt": "E",
+        "wave_cm": [
+          65.0,
+          120.0
+        ]
       },
       "bulletin_no": "14/9818",
       "forecast": {
@@ -33201,6 +33259,10 @@
         "gust_range": [
           22.0,
           27.0
+        ],
+        "wave_cm": [
+          100.0,
+          350.0
         ]
       },
       "text_eng": "14/9818 CHANGE In the Poti–Kulevi sea area, from the end of the day 24/11/26 - until the morning of 26/11/26, Northwesterly/Westerly winds of 10–15 m/s is expected , with gusts of 17–20 m/s. From the morning of 25/11/26, 13–18 m/s, with occasional gusts of 22–27 m/s. Sea swell from the end of the day on 24/11/26 until the morning of 26/11/26 will be force 3–4 / 4–5 (wave height 100–250 / 200– 350 cm), subsequently increasing from the second half of the day on 25/11/26 and overnight to force 5 / ",
@@ -35752,7 +35814,11 @@
           11.0,
           13.0
         ],
-        "wind_dir_txt": "W"
+        "wind_dir_txt": "W",
+        "wave_cm": [
+          97.0,
+          183.0
+        ]
       },
       "bulletin_no": "14/10039",
       "forecast": {
@@ -35764,7 +35830,12 @@
         "gust_range": [
           15.0,
           20.0
-        ]
+        ],
+        "wave_cm": [
+          125.0,
+          350.0
+        ],
+        "sea_state": 4.0
       },
       "text_eng": "In the area of poti-Kulevi westerly/south-westely Wind will be remained of 8-13 m/s, with occasional gusts 15-20 m/s until the beginning of the night. sea state 3-4 (w.h 80-200 cm ) will persist, The next strengthening during the daytime of 4/4-5 state (w.h 125-250/150-350cm). A.W (Poti) - westerly 11-13 m/s. sea 3-4 (w.h 97-183 cm)",
       "phenomena": [
@@ -37420,13 +37491,23 @@
       "ingested_at": "2026-12-04 11:07",
       "source_file": "საშტორმო_გაფრთხილება_ფოთი_№_14.10208_4.11.2026წ._11.00_სთ..pdf",
       "type": "storm_warning",
-      "poti": {},
-      "bulletin_no": "14/10208",
-      "forecast": {
-        "sea_state": 3.0,
+      "poti": {
+        "wind_range": [
+          10.0,
+          15.0
+        ],
+        "wind_dir_txt": "SW",
         "wave_cm": [
           65.0,
           115.0
+        ]
+      },
+      "bulletin_no": "14/10208",
+      "forecast": {
+        "sea_state": 5.0,
+        "wave_cm": [
+          180.0,
+          350.0
         ],
         "wind_range": [
           10.0,
