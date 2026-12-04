@@ -153,6 +153,16 @@ EAST_STRONG_RAW      = 10.0            # მოდელის ნედლი �
 GUST_CAL_EAST_STRONG = 1.4             # სტატუსისთვის
 CRANE_WARN_FACTOR    = 1.6             # მხოლოდ ადრეული გაფრთხილებისთვის
 
+# ═══ დასავლეთის ქარი (2026-12-04) ═══
+# 04.12 14:00–15:30 ამწეები დასავლეთის ქარზე (275–280°) გაჩერდა, პორტალი კი
+# ×1.3-ით 16.1-ს აჩვენებდა (ზღვარი 10 მ-ზე 19.7). MTA-ს ძლიერ ქარზე (≥15)
+# დასავლეთის სექტორში MTA/მოდელი მედიანა 1.50-ია (8 შემთხვევა), აღმოსავლეთში
+# 1.28 (13) — დასავლეთს მოდელები მეტად ანაკლებენ. მომხმარებლის გადაწყვეტილებით
+# ამ ეტაპზე ×1.47, ქარის სიძლიერის მიუხედავად; „შესაძლო შეჩერების“
+# გაფრთხილება (×1.6) ჯერ მხოლოდ აღმოსავლეთზე რჩება. დაკვირვების ქვეშაა.
+WEST_SECTOR          = (225.0, 315.0)   # SW → W → NW
+GUST_CAL_WEST        = 1.47
+
 # ამწის ანემომეტრი ~25 მ სიმაღლეზეა და შეჩერება მყისიერ დაქროლვაზე ≥21.5 მ/წმ
 # ხდება. დაქროლვის ვერტიკალური პროფილით (α≈0.095) 25 მ / 10 მ ≈ 1.09, ანუ
 # 10-მეტრიან ქარზე ამწის ზღვარი ≈ 19.7 მ/წმ. ოფიციალური 21.5 უცვლელია —
@@ -166,7 +176,9 @@ def _calibrate_gust(raw, direction):
         return None, False
     east_strong = (direction is not None and EAST_SECTOR[0] <= direction <= EAST_SECTOR[1]
                    and raw >= EAST_STRONG_RAW)
-    return raw * (GUST_CAL_EAST_STRONG if east_strong else GUST_CALIBRATION), east_strong
+    west = direction is not None and WEST_SECTOR[0] <= direction <= WEST_SECTOR[1]
+    k = GUST_CAL_EAST_STRONG if east_strong else GUST_CAL_WEST if west else GUST_CALIBRATION
+    return raw * k, east_strong
 
 BASE_WEIGHTS = {
     "best_match": 0.22, "gfs": 0.13, "icon_eu": 0.09, "ecmwf": 0.25,
@@ -2988,6 +3000,7 @@ def build_output(consensus, sources_used, daily=None, models_now=None):
             "forecast_hours": len(consensus),
             "gust_calibration": GUST_CALIBRATION,
             "gust_calibration_east_strong": GUST_CAL_EAST_STRONG,
+            "gust_calibration_west": GUST_CAL_WEST,
             # ზღვრები ერთ ადგილას: index.html მათ აქედან კითხულობს, ამიტომ
             # backend-სა და frontend-ს შორის აცდენა აღარ შეიძლება.
             "thresholds":     dict(THRESHOLDS),

@@ -324,6 +324,16 @@ def _storm_valid_until(eng: str, issued=None):
     return _relative_until(eng, issued)
 
 
+def _wave_ranges(txt):
+    """"wave height: 100-250 cm", "w.h 80-180/ 125-250cm" → [(100,250), (80,250)]."""
+    out = []
+    for m in re.finditer(r"(?:\bwave\s+height|\bw\.?\s*h\.?)\s*:?\s*\(?\s*([\d\s/-]+?)\s*cm", txt or "", re.I):
+        nums = [float(x) for x in re.findall(r"\d+", m.group(1))]
+        if len(nums) >= 2:
+            out.append((min(nums), max(nums)))
+    return out
+
+
 def storm_fields_from_eng(eng: str, issued=None) -> dict:
     """საშტორმოს ინგლისური ბლოკიდან: პროგნოზის ქარი/დაქროლვა, ფოთის
     ფაქტობრივი ქარი და მოქმედების ვადა. ცარიელი ველები — უბრალოდ აკლია.
@@ -332,7 +342,10 @@ def storm_fields_from_eng(eng: str, issued=None) -> dict:
     #   დაქროლვა საერთოდ არ ჩაიწერა. ტირეები ერთ ფორმაზე მოგვყავს.
     eng = re.sub(r"[–—−]", "-", eng or "")
     out = {"forecast": {}, "poti": {}, "valid_until": _storm_valid_until(eng, issued)}
-    parts = re.split(r"(?i)\ba\.?\s*w\.?\s*(?=\(|poti|wind)", eng or "", maxsplit=1)
+    # ⚠ 2026-12-04: "Actual Weather : Poti : SW 10-15 m/s. Sea 3 (w.h.65-115cm)" —
+    #   ეს ფორმა გამყოფად არ ითვლებოდა და ფაქტობრივი ტალღა პროგნოზად იკითხებოდა.
+    parts = re.split(r"(?i)\ba\.?\s*w\.?\s*(?=[:(]|poti|wind)|\bactual\s+weather\b",
+                     eng or "", maxsplit=1)
     fc_part = parts[0]
     aw_part = parts[1] if len(parts) > 1 else ""
 
@@ -347,6 +360,15 @@ def storm_fields_from_eng(eng: str, issued=None) -> dict:
         g = max(gs, key=lambda r: r[1])
         out["forecast"]["gust_max"] = g[1]
         out["forecast"]["gust_range"] = g
+    # ტალღა მხოლოდ პროგნოზის ნაწილიდან; რამდენიმე ეტაპიდან — ყველაზე მაღალი
+    # ("100-250 cm … increasing … to 180-350 cm" → 180–350)
+    w = _wave_ranges(fc_part)
+    if w:
+        out["forecast"]["wave_cm"] = max(w, key=lambda r: r[1])
+        st = [int(x) for m2 in re.finditer(r"sea(?:\s+state)?\s+(?:of\s+)?([\d\s/-]+)", fc_part, re.I)
+              for x in re.findall(r"\d+", m2.group(1)) if int(x) <= 9]
+        if st:
+            out["forecast"]["sea_state"] = float(max(st))
 
     i = aw_part.lower().find("poti")
     seg = aw_part[i:] if i >= 0 else ""
@@ -363,6 +385,9 @@ def storm_fields_from_eng(eng: str, issued=None) -> dict:
             l = re.search(r"\b([NSEW]{1,3})\s*\d", seg)
             if l:
                 out["poti"]["wind_dir_txt"] = l.group(1).upper()
+    w = _wave_ranges(seg)
+    if w:
+        out["poti"]["wave_cm"] = w[0]
     return out
 
 
@@ -639,6 +664,11 @@ def parse_storm_warning(pdf_path: str) -> dict:
     out["text_eng"] = eng
     out["phenomena"] = _storm_phenomena(eng or text)
     extra = storm_fields_from_eng(eng, _storm_issued(text))
+    # ტალღა/ბალიანობა მთელი ტექსტიდან ფაქტობრივ ნაწილსაც იჭერდა (14/10208:
+    # „65–115 სმ“ პროგნოზად) — პროგნოზის ნაწილიდან ამოღებული უპირატესია.
+    for k in ("wave_cm", "sea_state"):
+        if k in extra["forecast"]:
+            fc[k] = extra["forecast"][k]
     for k, v in extra["forecast"].items():
         fc.setdefault(k, v)
     for k, v in extra["poti"].items():
