@@ -37973,9 +37973,68 @@
         "wind_overlap": "2/4",
         "wave_overlap": "2/4"
       }
+    },
+    {
+      "ingested_at": "2026-12-05 17:07",
+      "source_file": "ფაქტიური_ამინდი_ფოთი_№_14.10248_05.12.2026_წ._16_სთ..pdf",
+      "type": "actual",
+      "poti": {
+        "wind_dir": 77.0,
+        "wind_avg": 4.0,
+        "wind_max": 6.0,
+        "wave_cm": [
+          153.0,
+          233.0
+        ],
+        "sea_state": 4.0,
+        "sea_level": 0.0,
+        "rip_current": null,
+        "sea_temp": 13.0,
+        "vis_miles": 10.0,
+        "cloud": "მოღრუბლული\nCloudy",
+        "precip": "მცირე წვიმა\nLight Rain",
+        "air_temp": 5.4,
+        "humidity": 85.0,
+        "pressure": 1024.4
+      },
+      "bulletin_no": "14/10248",
+      "date": "05 / დეკემბერი / 2026",
+      "time": "16:00",
+      "bulletin_no_source": "pdf",
+      "vs_portal": {
+        "wind_mta": 6.0,
+        "wind_portal": 6.91,
+        "wind_portal_raw": 4.7,
+        "wind_delta": -0.91,
+        "wind_avg_mta": 4.0,
+        "wind_avg_portal": 1.7,
+        "wind_avg_portal_raw": 1.15,
+        "wind_avg_delta": 2.3,
+        "wave_mta": 1.93,
+        "wave_portal": 1.17,
+        "wave_delta": 0.76,
+        "dir_mta": 77.0,
+        "dir_portal": 270.0,
+        "dir_delta": 167.0,
+        "vis_mta_km": 18.52,
+        "vis_portal_km": 16.85,
+        "vis_capped": true,
+        "vis_flag": "portal_below",
+        "precip_mta": "wet",
+        "precip_portal": 1.1,
+        "precip_verdict": "match",
+        "air_temp_mta": 5.4,
+        "air_temp_portal": 6.5,
+        "air_temp_delta": -1.1,
+        "sea_temp_mta": 13.0,
+        "sea_temp_portal": 14.8,
+        "sea_temp_delta": -1.8
+      },
+      "portal_time": "2026-12-05T16:00",
+      "portal_hour_exact": true
     }
   ],
-  "last_ingest": "2026-12-05 10:07",
+  "last_ingest": "2026-12-05 17:07",
   "storm_windows": [
     {
       "warning": "14/6882",
