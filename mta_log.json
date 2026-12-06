@@ -38408,9 +38408,60 @@
         "wind_overlap": "0/4",
         "wave_overlap": "2/4"
       }
+    },
+    {
+      "ingested_at": "2026-12-06 15:07",
+      "source_file": "საშტორმო_გაფრთხილება_ფოთი_№_14.10269_გაუქმება_6.12.2026წ._14.30_სთ..pdf",
+      "type": "storm_cancel",
+      "poti": {
+        "wind_avg": 5.0,
+        "wind_max": 7.0,
+        "wind_dir_txt": "E",
+        "wind_dir": 90.0,
+        "wave_cm": [
+          62.0,
+          97.0
+        ],
+        "sea_state": 3.0
+      },
+      "kulevi": {
+        "wind_avg": 4.0,
+        "wind_max": 6.0,
+        "wind_dir_txt": "E",
+        "wind_dir": 90.0
+      },
+      "has_cancel_text": true,
+      "bulletin_no": "14/10269",
+      "area": "poti",
+      "cancels": "14/10208",
+      "cancels_all": [
+        "14/10208"
+      ],
+      "date": "06/12/2026",
+      "time": "14:30",
+      "text_eng": "№14/10208 CANCELLATION The storm warning №№14/10208 in the area of Poti-Kulevi is canceled. A.W. (Poti)- Wind Easterly 5-7 m/s. sea state 3 (w.h 62-97 cm ) (Kulevi)- Wind Easterly 4-6 m/sec.",
+      "bulletin_no_source": "pdf",
+      "vs_portal": {
+        "wind_mta": 7.0,
+        "wind_portal": 6.37,
+        "wind_portal_raw": 4.9,
+        "wind_delta": 0.63,
+        "wind_avg_mta": 5.0,
+        "wind_avg_portal": 2.71,
+        "wind_avg_portal_raw": 2.09,
+        "wind_avg_delta": 2.29,
+        "wave_mta": 0.79,
+        "wave_portal": 0.54,
+        "wave_delta": 0.25,
+        "dir_mta": 90.0,
+        "dir_portal": 75.0,
+        "dir_delta": 15.0
+      },
+      "portal_time": "2026-12-06T14:00",
+      "portal_hour_exact": true
     }
   ],
-  "last_ingest": "2026-12-06 10:07",
+  "last_ingest": "2026-12-06 15:07",
   "storm_windows": [
     {
       "warning": "14/6882",
@@ -38690,10 +38741,15 @@
     },
     {
       "warning": "14/10208",
-      "cancel": null,
+      "cancel": "14/10269",
       "issued": "2026-12-04T11:00",
-      "cancelled": null,
-      "open": true
+      "cancelled": "2026-12-06T14:30",
+      "duration_h": 51.5,
+      "portal_hours": 15,
+      "portal_statuses": {
+        "operational": 15
+      },
+      "calm_tail_h": 15
     }
   ]
 }
