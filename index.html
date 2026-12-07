@@ -1234,8 +1234,7 @@ table.rc .rp{font-size:9px;color:var(--mu);opacity:.6;margin-top:2px;
             <i style="background:#7cc4ff;border-radius:50%"></i>&lt;0.5
             <i style="background:#4aa3ff;border-radius:50%"></i>0.5–1
             <i style="background:#f0c24f;border-radius:50%"></i>1–1.5
-            <i style="background:#f08a3c;border-radius:50%"></i>1.5–2.5
-            <i style="background:#ef5b5b;border-radius:50%"></i>≥2.5 <span style="opacity:.7">მ</span>
+            <i style="background:#f08a3c;border-radius:50%"></i>≥1.5 <span style="opacity:.7">მ</span>
           </span>
         </div>
         <div id="rain-ctrl" style="display:flex;align-items:center;gap:10px;">
@@ -1310,8 +1309,9 @@ const THR = {
   craneHeight: 1.09, // 10 მ → 25 მ დაქროლვა; ქარის შედარება suspWind-ით (≈19.7 მ/წმ 10 მ-ზე)
   // ტალღა განზრახ დაწეულია 2.0-დან: დადასტურებულია, რომ ტალღის კონსენსუსი
   // სისტემატურად ანაკლებს (26 ივლ: 1.09 მ vs რეალური 1.55–2.50 მ).
+  // 2026-12-07: ტალღა მხოლოდ გემების მანევრირებაზე მოქმედებს — ამწეებს არ აჩერებს
+  // (ადრე 1.5 მ „საოპერაციო შეჩერებას“ რთავდა).
   wave:       1.50,  // ტალღა → გემების მანევრირება შეზღუდულია
-  waveSusp:   2.50,  // ტალღა → ამწეები + გემები შეჩერებულია (2026-12-07: ადრე 1.5 პირდაპირ შეჩერება იყო)
   // ნისლი — ᲝᲠᲘ ᲖᲦᲕᲐᲠᲘ (fetch.py-ის იდენტური).
   // გემები უფრო ადრე იზღუდება: ნავიგაციაა, მანძილები დიდია.
   // ამწე უფრო ინტენსიურ ნისლს უძლებს — ფაქტობრივად მაშინ ჩერდება,
@@ -1326,7 +1326,7 @@ Object.defineProperty(THR, 'suspWind', { get(){ return THR.suspended / THR.crane
 // meta.thresholds (fetch.py-ის სახელებით) → THR. მხოლოდ ვალიდური რიცხვები.
 const THR_KEYS = {
   wind_vessel: 'vessel', wind_suspended: 'suspended', crane_height_factor: 'craneHeight',
-  wave_height: 'wave', wave_suspended: 'waveSusp', vis_vessel: 'visVessel', vis_cranes: 'visCranes',
+  wave_height: 'wave', vis_vessel: 'visVessel', vis_cranes: 'visCranes',
 };
 function applyThresholds(t) {
   if (!t || typeof t !== 'object') return;
@@ -1443,7 +1443,7 @@ function computeStatus(h) {
   const v = effVis(h);
   const maxWind = Math.max(w, g);
 
-  if (maxWind >= THR.suspWind || wv >= THR.waveSusp || v <= THR.visCranes)
+  if (maxWind >= THR.suspWind || v <= THR.visCranes)
     return 'suspended';
   if (maxWind >= THR.vessel || wv >= THR.wave || v <= THR.visVessel)
     return 'vessel';
@@ -1678,7 +1678,7 @@ function render(d) {
 
   // ამწეები — მხოლოდ suspended ზღვარზე იცვლება
   // ამწეს ᲝᲠᲘ მიზეზი აჩერებს: ქარი ან ინტენსიური ნისლი (≤80 მ).
-  const cranesStop = w >= THR.suspWind || wv >= THR.waveSusp || vis <= THR.visCranes;
+  const cranesStop = w >= THR.suspWind || vis <= THR.visCranes;
   // ადრეული გაფრთხილება (2026-10-15): ძლიერ აღმოსავლეთის ქარზე მოდელები
   // ანაკლებენ — ×1.6-ის დონეზე ამწის ზღვარი გადაილახებოდა. სტატუსს არ ცვლის.
   const craneRisk = !cranesStop && !!c.crane_risk;
@@ -1691,7 +1691,7 @@ function render(d) {
         : (isEng ? 'Cranes — Operational' : 'ამწეები — ოპერაციული'));
 
   // გემების მანევრირება — 4 დონის ერთიანი ლოგიკა
-  const depBlocked = w >= THR.suspWind || wv >= THR.waveSusp || vis <= THR.visCranes;
+  const depBlocked = w >= THR.suspWind || vis <= THR.visCranes;
   let vesselLevel, vesselText, vesselSub;
 
   if (depBlocked) {
@@ -1744,8 +1744,8 @@ function render(d) {
   // ეს ვიზუალურად უნდა განსხვავდებოდეს გაზომილისგან.
   const wvEst = !!c.wave_estimated;
   setCard('card-wave','c-wave', c.wave_height,
-    wv>=THR.waveSusp?'danger': wv>=THR.wave?'alert': wv>=1.2?'warn':'ok');
-  setBar('bar-wave', wv/3, wv>=THR.waveSusp?'rd': wv>=THR.wave?'or': wv>=1.2?'yw':'gn');
+    wv>=THR.wave?'alert': wv>=1.2?'warn':'ok');
+  setBar('bar-wave', wv/3, wv>=THR.wave?'or': wv>=1.2?'yw':'gn');
   const wvCard = document.getElementById('card-wave');
   if (wvCard) wvCard.classList.toggle('estimated', wvEst);
   renderWaveSplit(c);
@@ -1980,7 +1980,7 @@ function render(d) {
       // ერთი შეხედვით ხედავს, რომელი საათი უახლოვდება ლიმიტს.
       const wLvl = v => v >= THR.suspWind ? 'v-crit'
                       : v >= THR.vessel    ? 'v-alert' : 'v-ok';
-      const vLvl = v => v >= THR.waveSusp ? 'v-crit' : v >= THR.wave ? 'v-alert' : v >= THR.wave*0.7 ? 'v-warn' : 'v-ok';
+      const vLvl = v => v >= THR.wave ? 'v-alert' : v >= THR.wave*0.7 ? 'v-warn' : 'v-ok';
       const rLvl = v => v >= 5 ? 'v-alert' : v >= 2 ? 'v-warn' : 'v-ok';
       const ENG = currentLang==='eng';
 
@@ -2119,7 +2119,7 @@ function buildTable(fc) {
     const w   = h.wind_speed||0, g=h.wind_gusts||0;
     const mw  = Math.max(w,g);
     const wc  = mw>=THR.suspWind?'t-rd': mw>=THR.vessel?'t-or':'t-gn';
-    const vc  = (h.wave_height||0)>=THR.waveSusp?'t-rd': (h.wave_height||0)>=THR.wave?'t-or': (h.wave_height||0)>=1.2?'t-yw':'t-gn';
+    const vc  = (h.wave_height||0)>=THR.wave?'t-or': (h.wave_height||0)>=1.2?'t-yw':'t-gn';
     const _v = h.visibility_km!=null ? h.visibility_km : 99;
     const visc= _v<=THR.visCranes?'t-rd': _v<=THR.visVessel?'t-or': _v<=1?'t-yw':'t-mu';
     // წნევა: დაბალი = ციკლონი = რისკი (წითელი), მაღალი = მდგრადი (ლურჯი)
@@ -2191,7 +2191,7 @@ function renderWeekMini(daily){
     const dt   = new Date(d.date+'T00:00');
     const mw   = Math.max(d.wind_max||0, d.gust_max||0);
     const wCol = mw>=THR.suspWind?'var(--rd)': mw>=THR.vessel?'var(--or)':'var(--gn)';
-    const vCol = (d.wave_max||0)>=THR.waveSusp?'var(--rd)': (d.wave_max||0)>=THR.wave?'var(--or)': (d.wave_max||0)>=1.2?'var(--yw)':'var(--tl)';
+    const vCol = (d.wave_max||0)>=THR.wave?'var(--or)': (d.wave_max||0)>=1.2?'var(--yw)':'var(--tl)';
     const rn   = d.precip_sum||0;
     const rCol = rn>=25?'var(--rd)': rn>=10?'var(--or)': rn>=1?'var(--bl)':'var(--mu)';
     const pill = (ENG?PILL_ENG:PILL)[d.status||'operational']||'';
@@ -2235,7 +2235,7 @@ function buildWeekTable(daily) {
     const nc  = i===0?'row-now':'';
     const mw  = Math.max(d.wind_max||0, d.gust_max||0);
     const wc  = mw>=THR.suspWind?'t-rd': mw>=THR.vessel?'t-or':'t-gn';
-    const vc  = (d.wave_max||0)>=THR.waveSusp?'t-rd': (d.wave_max||0)>=THR.wave?'t-or': (d.wave_max||0)>=1.2?'t-yw':'t-gn';
+    const vc  = (d.wave_max||0)>=THR.wave?'t-or': (d.wave_max||0)>=1.2?'t-yw':'t-gn';
     const dir = d.wind_dir!=null ? `${Math.round(d.wind_dir)}° ${toCompass(d.wind_dir)}` : '--';
     const tmax = d.temp_max!=null ? fmt(d.temp_max,1) : '--';
     const tmin = d.temp_min!=null ? fmt(d.temp_min,1) : '--';
@@ -3099,10 +3099,9 @@ loadData();
     return waveData;
   }
 
-  // ფერი — პორტალის ტალღის ზღვრებით (გემები 1.5 მ, შეჩერება 2.5 მ)
+  // ფერი — პორტალის ტალღის ზღვრით (THR.wave = 1.5 მ → გემების შეზღუდვა)
   function waveColor(h){
-    return h >= THR.waveSusp ? '#ef5b5b'
-         : h >= THR.wave     ? '#f08a3c'
+    return h >= THR.wave     ? '#f08a3c'
          : h >= 1.0      ? '#f0c24f'
          : h >= 0.5      ? '#4aa3ff'
          :                 '#7cc4ff';

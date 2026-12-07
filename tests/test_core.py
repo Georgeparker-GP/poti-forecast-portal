@@ -33,10 +33,11 @@ class ComputeStatusTest(unittest.TestCase):
         self.assertEqual(fetch._compute_status(5, 16.9, 0.2, 10)[0], "operational")
         self.assertEqual(fetch._compute_status(5, T["wind_vessel"], 0.2, 10)[0], "vessel")
         self.assertEqual(fetch._compute_status(5, T["wind_suspended"], 0.2, 10)[0], "suspended")
-        # ტალღა: 1.5 → გემები, 2.5 → შეჩერება (2026-12-07; 07.12 შტორმი: 1.95 მ — გემები)
+        # ტალღა მხოლოდ გემების მანევრირებას ზღუდავს, ამწეებს არ აჩერებს (2026-12-07)
         self.assertEqual(fetch._compute_status(1, 2, T["wave_height"], 10)[0], "vessel")
         self.assertEqual(fetch._compute_status(1, 2, 1.95, 10)[0], "vessel")
-        self.assertEqual(fetch._compute_status(1, 2, T["wave_suspended"], 10)[0], "suspended")
+        self.assertEqual(fetch._compute_status(1, 2, 4.0, 10)[0], "vessel")
+        self.assertEqual(fetch._compute_status(1, 25.0, 4.0, 10)[0], "suspended")   # ქარი — კი
 
     def test_vessel_fog_limit_2026_10_08(self):
         # 08.10: 140 მ, მანევრირება შეჩერდა; 20.09: ~350 მ, გრძელდებოდა
