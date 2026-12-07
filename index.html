@@ -1795,13 +1795,15 @@ function render(d) {
     const ENG = currentLang === 'eng';
     const ratio = rTot ? `${rSrc}/${rTot} ${ENG ? 'sources' : 'წყარო'}`
                        : (rAgr != null ? `${rAgr}%` : '');
+    const sn = rn >= 0.1 ? snowTag(c.precip_type, ENG) : null;
+    const snTxt = sn ? `${sn.em} ${sn.txt} · ` : '';
     if (rn < 0.1 || !ratio) {
-      rNote.textContent = '';
+      rNote.textContent = sn ? `${sn.em} ${sn.txt}` : '';
     } else if (rAgr != null && rAgr < 50) {
-      rNote.textContent = (ENG ? 'possible · ' : 'შესაძლებელია · ') + ratio;
+      rNote.textContent = snTxt + (ENG ? 'possible · ' : 'შესაძლებელია · ') + ratio;
       rNote.style.color = 'var(--txt-warn)';
     } else {
-      rNote.textContent = ratio;
+      rNote.textContent = snTxt + ratio;
       rNote.style.color = 'var(--sb)';
     }
   }
@@ -2011,7 +2013,9 @@ function render(d) {
         const ws = h.wind_speed||0, wg = h.wind_gusts||0;
         const wv = h.wave_height||0, rn = h.precipitation||0;
         const tp = h.air_temp, dir = h.wind_direction;
-        const [rTxt, rCls] = rainTxt(rn);
+        let [rTxt, rCls] = rainTxt(rn);
+        const sn6 = rn >= 0.1 ? snowTag(h.precip_type, ENG) : null;
+        if (sn6) rTxt = `${sn6.em} ${rTxt}`;
         const pill = (ENG ? PILL_ENG : PILL)[h.status] || '';
 
         // ⚠ 2026-09-17: „თანხმობა %“ შეიცვალა თანაფარდობით — პროცენტი
@@ -2127,7 +2131,7 @@ function buildTable(fc) {
       <td class="t-num ${mw>=THR.suspWind?'t-rd': mw>=THR.vessel?'t-or':''}">${fmt(h.wind_gusts)}</td>
       <td class="t-num t-mu">${dir}</td>
       <td class="t-num ${vc}">${fmt(h.wave_height)}</td>
-      <td class="t-num ${(h.precipitation||0)>=2?'t-yw':'t-mu'}">${fmt(h.precipitation)}</td>
+      <td class="t-num ${(h.precipitation||0)>=2?'t-yw':'t-mu'}">${(h.precipitation||0)>=0.1&&h.precip_type&&h.precip_type!=='rain'?(h.precip_type==='snow'?'❄️ ':'🌨️ '):''}${fmt(h.precipitation)}</td>
       <td class="t-num ${visc}">${fmt(h.visibility_km)}</td>
       <td class="t-num ${pc}">${h.pressure!=null?fmt(h.pressure,1):'--'}</td>
       <td>${(currentLang==='eng'?PILL_ENG:PILL)[st]||''}</td>
@@ -2135,9 +2139,19 @@ function buildTable(fc) {
   }).join('');
 }
 
+// ═══ თოვლი (2026-12-07) ═══
+// precip_type ბექენდიდან: "rain" | "mixed" | "snow" (მოდელების ამინდის კოდებით).
+const SNOW_WMO = new Set([71, 73, 75, 77, 85, 86]);
+function snowTag(t, ENG){
+  if (t === 'snow')  return {em: '❄️', txt: ENG ? 'snow' : 'თოვლი'};
+  if (t === 'mixed') return {em: '🌨️', txt: ENG ? 'rain & snow' : 'წვიმა და თოვლი'};
+  return null;
+}
+
 // კომპაქტური 7-დღიანი ბარათი (48H შეჯამების ნაცვლად)
 function weekEmoji(d){
   const rain = d.precip_sum || 0;
+  if (rain >= 0.1 && SNOW_WMO.has(d.weather_code)) return rain >= 5 ? '❄️' : '🌨️';
   const mw = Math.max(d.wind_max||0, d.gust_max||0);
   if (rain >= 5)  return '🌧️';
   if (rain >= 1)  return '🌦️';
@@ -2569,14 +2583,14 @@ function shareToTelegram(){
 💨 Wind: ${fmt(c.wind_speed)} m/s | Gusts: ${fmt(c.wind_gusts)} m/s
 🌊 Wave: ${fmt(c.wave_height)} m
 🌡 Air: ${c.air_temp!=null?fmt(c.air_temp,1):'--'}°C
-🌧 Precipitation: ${fmt(c.precipitation)} mm/h
+${c.precip_type==='snow'?'❄️':c.precip_type==='mixed'?'🌨':'🌧'} Precipitation: ${fmt(c.precipitation)} mm/h${c.precip_type==='snow'?' (snow)':c.precip_type==='mixed'?' (rain & snow)':''}
 👁 Visibility: ${fmt(c.visibility_km)} km`
     : `⚓ ფოთის პორტი — ამინდის ვითარება
 🕐 ${m.last_update || '--'}
 💨 ქარი: ${fmt(c.wind_speed)} მ/წმ | დაქროლვა: ${fmt(c.wind_gusts)} მ/წმ
 🌊 ტალღა: ${fmt(c.wave_height)} მ
 🌡 ჰაერი: ${c.air_temp!=null?fmt(c.air_temp,1):'--'}°C
-🌧 ნალექი: ${fmt(c.precipitation)} მმ/სთ
+${c.precip_type==='snow'?'❄️':c.precip_type==='mixed'?'🌨':'🌧'} ნალექი: ${fmt(c.precipitation)} მმ/სთ${c.precip_type==='snow'?' (თოვლი)':c.precip_type==='mixed'?' (წვიმა და თოვლი)':''}
 👁 ხილვადობა: ${fmt(c.visibility_km)} კმ`);
   const pageUrl = window.location.href.split('?')[0];
   const shareUrl = 'https://t.me/share/url?url=' + encodeURIComponent(pageUrl) + '&text=' + encodeURIComponent(text);
