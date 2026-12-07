@@ -519,6 +519,7 @@ def parse_open_meteo_daily(raw, days=DAILY_FORECAST_DAYS):
             "wind_max":  _safe(d.get("wind_speed_10m_max", []), i),
             "gust_max":  _safe(d.get("wind_gusts_10m_max", []), i),
             "wind_dir":  _safe(d.get("wind_direction_10m_dominant", []), i, default=None),
+            "weather_code": _safe(d.get("weather_code", []), i, default=None),
         }
         for i in range(n)
     ]
@@ -794,6 +795,15 @@ def parse_yr_no(raw, hours=PARSE_HOURS):
         v = d.get("precipitation_amount")
         return round(float(v), 2) if v is not None else None
 
+    # ნალექის ტიპი იმავე ინტერვალიდან, საიდანაც ნალექი (წინა ჩანაწერის next_1_hours):
+    # "…snow…" → 73 (WMO თოვლი), "…sleet…" → 68 (წვიმა და თოვლი). სხვა — None.
+    def _prev_wcode(idx):
+        if idx == 0:
+            return None
+        sym = (timeseries[idx - 1].get("data", {}).get("next_1_hours", {})
+               .get("summary", {}).get("symbol_code") or "")
+        return 73 if "snow" in sym else 68 if "sleet" in sym else None
+
     for _i, entry in enumerate(timeseries[:hours]):
         # yr.no დროს UTC-ში აბრუნებს ("...Z") — გადავიყვანოთ თბილისის დროზე,
         # რომ Open-Meteo-ს ლოკალურ ღერძს დაემთხვეს.
@@ -832,6 +842,7 @@ def parse_yr_no(raw, hours=PARSE_HOURS):
             "gust_estimated": True,
             "wind_direction": wind_dir,
             "precipitation":  precip,
+            "weather_code":   _prev_wcode(_i),
             "visibility_km":  vis_km,
             "vis_estimated":  True,
         })
@@ -1038,6 +1049,11 @@ def compute_consensus(atmo_best, atmo_gfs, atmo_icon, atmo_ecmwf, marine, stormg
         _w_total = sum(w for _, w in precip_pool)
         _w_wet   = sum(w for v, w in precip_pool if v >= 0.1)
         precip_agreement = int(round(100.0 * _w_wet / _w_total)) if _w_total else 0
+        # ნალექის ტიპი — მხოლოდ იმ წყაროებით, რომლებიც ნალექს ხედავენ და კოდიც აქვთ
+        _wet_codes = [src[i].get("weather_code") for src, _ in hour_pool
+                      if i < len(src) and src[i] and (src[i].get("precipitation") or 0) >= 0.1
+                      and src[i].get("weather_code") is not None]
+        precip_type = _precip_type(_wet_codes) if precip >= 0.1 else None
         # ─── ხილვადობა ───
         # იგივე პრინციპი, რაც დაქროლვებზე: სინთეზური მნიშვნელობა (yr.no,
         # fog_area_fraction-იდან) კონსენსუსში არ მონაწილეობს, სანამ ერთი
@@ -1173,6 +1189,7 @@ def compute_consensus(atmo_best, atmo_gfs, atmo_icon, atmo_ecmwf, marine, stormg
             "wind_direction": _r(wind_direction, 0),
             "precipitation": _r(precip),
             "precip_sources": precip_sources,
+            "precip_type":    precip_type,
             "precip_total":   precip_total,
             "precip_agreement": precip_agreement,
             "visibility_km": _r(visibility),
@@ -2208,8 +2225,52 @@ PRECIP_SCALE = [
 ]
 
 
+# ═══ თოვლი (2026-12-07) ═══
+# WMO weather_code: 71/73/75 თოვლი, 77 თოვლის მარცვლები, 85/86 თოვლის შხაპი.
+# ნალექის ტიპი სველი წყაროების უმრავლესობით ირჩევა (იხ. _precip_type).
+# მმ/სთ თოვლზე წყლის ეკვივალენტია — 1 მმ/სთ უკვე ~1 სმ/სთ თოვლს ნიშნავს,
+# ამიტომ შკალა წვიმისაზე დაბალია.
+SNOW_CODES  = {71, 73, 75, 77, 85, 86} | set(range(600, 623))   # + OpenWeatherMap-ის 6xx
+SLEET_CODES = {68, 69}          # yr.no "sleet" — წვიმა და თოვლი ერთად
+SNOW_SCALE = [
+    (0.5,  "უმნიშვნელო თოვლი", "slight snow"),
+    (1.0,  "მსუბუქი თოვლი",    "light snow"),
+    (2.5,  "ზომიერი თოვლი",    "moderate snow"),
+    (None, "ძლიერი თოვლი ⚠️",  "heavy snow ⚠️"),
+]
+PRECIP_EMOJI = {"rain": "🌧", "mixed": "🌨", "snow": "❄️"}
+
+
+def _precip_type(wet_codes):
+    """სველი წყაროების ამინდის კოდები → "rain" | "mixed" | "snow".
+
+    თოვლი — თუ სველი წყაროების ნახევარი მაინც თოვლს ხედავს; „წვიმა და
+    თოვლი“ — თუ ზოგი ხედავს; სხვა შემთხვევაში წვიმა.
+    """
+    n = len(wet_codes)
+    k = sum(1 for c in wet_codes if c in SNOW_CODES)
+    sl = sum(1 for c in wet_codes if c in SLEET_CODES)
+    if not n or not (k or sl):
+        return "rain"
+    return "snow" if k * 2 >= n else "mixed"
+
+
+def _precip_emoji(ptype) -> str:
+    return PRECIP_EMOJI.get(ptype or "rain", "🌧")
+
+
+def _window_ptype(hours) -> str:
+    """რამდენიმე საათის ნალექის ტიპი: მხოლოდ თოვლი → snow; შერეული → mixed."""
+    types = {h.get("precip_type") or "rain" for h in hours if (h.get("precipitation") or 0) >= 0.1}
+    if not types:
+        return "rain"
+    if types == {"snow"}:
+        return "snow"
+    return "mixed" if types & {"snow", "mixed"} else "rain"
+
+
 def _precip_label(mm: float, sources: int = None, agreement: int = None,
-                  total: int = None, lang: str = "ka") -> str:
+                  total: int = None, lang: str = "ka", ptype: str = "rain") -> str:
     """მმ/სთ მნიშვნელობას ადამიანისთვის გასაგებ აღწერად გარდაქმნის.
 
     sources   — რამდენი მოდელი "ხედავს" ამ ნალექს (≥0.1 მმ).
@@ -2232,10 +2293,12 @@ def _precip_label(mm: float, sources: int = None, agreement: int = None,
         return "none expected" if en else "მოსალოდნელი არ არის"
 
     desc = None
-    for top, ka, eng in PRECIP_SCALE:
+    for top, ka, eng in (SNOW_SCALE if ptype == "snow" else PRECIP_SCALE):
         if top is None or mm < top:
             desc = eng if en else ka
             break
+    if ptype == "mixed":
+        desc += " and snow" if en else " და თოვლი"
 
     # ⚠ 2026-09-18: თანაფარდობა (“2/5 წყარო”) მოხსნილია Telegram-იდან.
     #   შეტყობინება მოკლე უნდა იყოს და “შესაძლებელია” უკვე ყველაფერს
@@ -2299,7 +2362,9 @@ def send_digest_telegram(output: dict):
         en = (lang == "en")
         u, m = ("m/s", "m") if en else ("მ/წმ", "მ")
         p_lbl = _precip_label(c['precipitation'], c.get('precip_sources'),
-                              c.get('precip_agreement'), c.get('precip_total'), lang)
+                              c.get('precip_agreement'), c.get('precip_total'), lang,
+                              ptype=c.get('precip_type'))
+        p_em = _precip_emoji(c.get('precip_type'))
         st = (STATUS_EN if en else STATUS_KA).get(c.get('status'), c.get('status'))
         feels = ""
         if (c.get('feels_like') is not None and c.get('air_temp') is not None
@@ -2321,7 +2386,7 @@ def send_digest_telegram(output: dict):
             f"🌊 {'Wave' if en else 'ტალღა'}: <b>{c['wave_height']} {m}</b>"
             f"{_wave_range_str(c, lang)}{est}\n"
             f"🌡 {'Air' if en else 'ჰაერი'}: <b>{c['air_temp']}°C</b>{feels}\n"
-            f"🌧 {'Precip' if en else 'ნალექი'}: <b>{p_lbl}</b>\n"
+            f"{p_em} {'Precip' if en else 'ნალექი'}: <b>{p_lbl}</b>\n"
             + _vis_line(c, lang)
         )
         if next_hours:
@@ -2334,11 +2399,12 @@ def send_digest_telegram(output: dict):
                 hem = STATUS_EMOJI.get(h.get("status"), "ℹ️")
                 temp_str = f"{h['air_temp']}°C, " if h.get("air_temp") is not None else ""
                 rain_str = _precip_label(h.get("precipitation", 0), h.get("precip_sources"),
-                                         h.get("precip_agreement"), h.get("precip_total"), lang)
+                                         h.get("precip_agreement"), h.get("precip_total"), lang,
+                                         ptype=h.get("precip_type"))
                 t += (
                     f"{hem} {t_label} — {temp_str}{'gust' if en else 'დაქროლვა'} {h['wind_gusts']} {u}, "
                     f"{'wave' if en else 'ტალღა'} {h['wave_height']} {m}\n"
-                    f"     🌧 {rain_str}\n"
+                    f"     {_precip_emoji(h.get('precip_type'))} {rain_str}\n"
                 )
         t += _tstorm_str(c, output, lang)
         return t
@@ -2602,6 +2668,8 @@ def send_shift_handover_telegram(output: dict):
                       for h in next_hours if (h["precipitation"] or 0) >= 0.1), default=0)
     peak_agr   = max((h.get("precip_agreement", 0) or 0
                       for h in next_hours if (h["precipitation"] or 0) >= 0.1), default=0)
+    win_type   = _window_ptype(next_hours)
+    win_em     = _precip_emoji(win_type)
     worst        = max(next_hours, key=lambda h: STATUS_SEVERITY.get(h.get("status"), 0))
     worst_status = worst.get("status")
     is_morning   = (shift_label == "დილის ცვლა")
@@ -2617,7 +2685,7 @@ def send_shift_handover_telegram(output: dict):
             rain_line = "none expected" if en else "მოსალოდნელი არ არის"
         else:
             peak_desc = _precip_label(max(peak_rain, 0.1), peak_src, peak_agr,
-                                      lang=lang).split(" — ", 1)[-1]
+                                      lang=lang, ptype=win_type).split(" — ", 1)[-1]
             rain_line = (f"~{total_rain} {mm_u} total ({rain_hours} {h_u}) — peak {peak_desc}" if en
                          else f"~{total_rain} {mm_u} ჯამში ({rain_hours} {h_u}) — მაქს. {peak_desc}")
 
@@ -2642,7 +2710,7 @@ def send_shift_handover_telegram(output: dict):
                 f"💨 Max wind gust: <b>{max_gust} {u}</b>\n"
                 f"🌊 Max wave height: <b>{max_wave} {m}</b>\n"
                 f"🌡 Max air temp: <b>{temp_s}</b>\n"
-                f"🌧 Precip: <b>{rain_line}</b>\n"
+                f"{win_em} Precip: <b>{rain_line}</b>\n"
                 f"👁 Min visibility: <b>{vis_s}</b>\n"
                 f"─────────────────\n"
                 f"<b>Shift outlook:</b>\n"
@@ -2658,7 +2726,7 @@ def send_shift_handover_telegram(output: dict):
                 f"💨 ქარის მაქს. დაქროლვა: <b>{max_gust} {u}</b>\n"
                 f"🌊 ტალღის მაქს. სიმაღლე: <b>{max_wave} {m}</b>\n"
                 f"🌡 ჰაერის მაქს. ტემპ: <b>{temp_s}</b>\n"
-                f"🌧 ნალექი: <b>{rain_line}</b>\n"
+                f"{win_em} ნალექი: <b>{rain_line}</b>\n"
                 f"👁 ხილვადობის მინიმუმი: <b>{vis_s}</b>\n"
                 f"─────────────────\n"
                 f"<b>ცვლის მსვლელობა:</b>\n"
@@ -2681,13 +2749,15 @@ def send_shift_handover_telegram(output: dict):
                                for h in seg if (h["precipitation"] or 0) >= 0.1), default=0)
             seg_agr     = max((h.get("precip_agreement", 0) or 0
                                for h in seg if (h["precipitation"] or 0) >= 0.1), default=0)
+            seg_type    = _window_ptype(seg)
+            seg_em      = _precip_emoji(seg_type)
             if seg_rain < 0.1:
                 rain_str = "🌧 Precip: none expected" if en else "🌧 ნალექი: მოსალოდნელი არ არის"
             else:
                 rain_desc = _precip_label(max(seg_peak, 0.1), seg_src, seg_agr,
-                                          lang=lang).split(" — ", 1)[-1]
-                rain_str = (f"🌧 Precip: {seg_rain} {mm_u} total — peak {rain_desc}" if en
-                            else f"🌧 ნალექი: {seg_rain} {mm_u} ჯამში — მაქს. {rain_desc}")
+                                          lang=lang, ptype=seg_type).split(" — ", 1)[-1]
+                rain_str = (f"{seg_em} Precip: {seg_rain} {mm_u} total — peak {rain_desc}" if en
+                            else f"{seg_em} ნალექი: {seg_rain} {mm_u} ჯამში — მაქს. {rain_desc}")
             t += (
                 f"{sem} {seg_start_h:02d}:00–{seg_end_h:02d}:00 — "
                 f"{'gust' if en else 'დაქროლვა'} ≤{seg_gust} {u}, "

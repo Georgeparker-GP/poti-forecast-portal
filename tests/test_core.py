@@ -696,6 +696,33 @@ class MtaFormatsTest(unittest.TestCase):
         assert ex["poti"]["wave_cm"] == (65.0, 115.0) and ex["poti"]["wind_range"] == (10.0, 15.0)
         assert ex["valid_until"] == "2026-12-05 23:59"
 
+    def test_snow_precip_type_and_label(self):
+        assert fetch._precip_type([73, 75, 61]) == "snow"
+        assert fetch._precip_type([61, 63, 73]) == "mixed"
+        assert fetch._precip_type([61, 68]) == "mixed"          # yr.no sleet
+        assert fetch._precip_type([61, 63]) == "rain" and fetch._precip_type([]) == "rain"
+        assert fetch._precip_label(0.8, ptype="snow") == "0.8 მმ — მსუბუქი თოვლი"
+        assert fetch._precip_label(3.0, ptype="snow", lang="en") == "3.0 mm — heavy snow ⚠️"
+        assert fetch._precip_label(1.0, ptype="mixed") == "1.0 მმ — მსუბუქი წვიმა და თოვლი"
+        assert fetch._precip_label(1.0) == "1.0 მმ — მსუბუქი წვიმა"
+        assert fetch._precip_emoji("snow") == "❄️" and fetch._precip_emoji(None) == "🌧"
+        hrs = [{"precipitation": 0.5, "precip_type": "snow"}, {"precipitation": 0.0}]
+        assert fetch._window_ptype(hrs) == "snow"
+        hrs.append({"precipitation": 1.0, "precip_type": "rain"})
+        assert fetch._window_ptype(hrs) == "mixed"
+
+    def test_consensus_precip_type(self):
+        a = _hours(1, wind_speed=3.0, wind_gusts=5.0, wind_direction=90.0, precipitation=1.2,
+                   weather_code=73, visibility_km=5.0)
+        b = _hours(1, wind_speed=3.2, wind_gusts=5.5, wind_direction=95.0, precipitation=0.8,
+                   weather_code=71, visibility_km=5.0)
+        sea = _hours(1, wave_height=0.4, wave_period=4.0, wave_direction=90.0)
+        h = fetch.compute_consensus(a, b, None, None, sea, None, None, None)[0]
+        assert h["precip_type"] == "snow"
+        dry = _hours(1, wind_speed=3.0, wind_gusts=5.0, wind_direction=90.0, precipitation=0.0,
+                     weather_code=3, visibility_km=10.0)
+        assert fetch.compute_consensus(dry, None, None, None, sea, None, None, None)[0]["precip_type"] is None
+
 
 if __name__ == "__main__":
     unittest.main()
