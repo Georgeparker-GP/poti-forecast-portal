@@ -727,6 +727,33 @@ class MtaFormatsTest(unittest.TestCase):
                      weather_code=3, visibility_km=10.0)
         assert fetch.compute_consensus(dry, None, None, None, sea, None, None, None)[0]["precip_type"] is None
 
+    def test_vessel_risk_yellow_wave_zone(self):
+        def hour(wave, gust=8.0):
+            src = _hours(1, wind_speed=4.0, wind_gusts=gust, wind_direction=180.0,
+                         precipitation=0.0, visibility_km=10.0)
+            sea = _hours(1, wave_height=wave, wave_period=5.0, wave_direction=270.0)
+            return fetch.compute_consensus(src, None, None, None, sea, None, None, None)[0]
+        h = hour(1.3)
+        assert h["status"] == "operational" and h["vessel_risk"]
+        assert fetch.VESSEL_RISK_KA in h["alerts"]
+        assert not hour(1.1)["vessel_risk"]
+        assert hour(1.6)["status"] == "vessel" and not hour(1.6)["vessel_risk"]   # უკვე შეზღუდულია
+        assert fetch._hour_emoji({"status": "operational", "vessel_risk": True}) == "🟡"
+        assert fetch._hour_emoji({"status": "vessel", "vessel_risk": True}) == "🟠"
+
+    def test_digest_vessel_risk_line_without_wave_value(self):
+        c = {"time": "2026-12-08T08:00", "status": "operational", "vessel_risk": True,
+             "wind_speed": 5.0, "wind_gusts": 9.0, "wind_direction": 270.0, "wave_height": 1.35,
+             "air_temp": 8.0, "precipitation": 0.0, "visibility_km": 10.0}
+        out = {"current": c, "forecast": [dict(c)], "meta": {"last_update": "2026-12-08 08:07"}}
+        sent = []
+        with mock.patch.object(fetch, "TELEGRAM_BOT_TOKEN", "x"), \
+             mock.patch.object(fetch, "TELEGRAM_CHAT_ID", "x"), \
+             mock.patch.dict(os.environ, {"DIGEST_NOW": "true"}), \
+             mock.patch.object(fetch, "_send_telegram_text", lambda t, label=None: sent.append(t) or True):
+            fetch.send_digest_telegram(out)
+        assert sent and "⚠️ შესაძლებელია გემების მანევრირების შეზღუდვა\n" in sent[0]
+
 
 if __name__ == "__main__":
     unittest.main()

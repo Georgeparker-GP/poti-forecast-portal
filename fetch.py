@@ -107,6 +107,11 @@ THRESHOLDS = {
     "wind_vessel":    17.0,   # გემების მანევრირება შეზღუდულია
     "wind_suspended": 21.5,   # ამწეები + გემების მანევრირება შეჩერებულია (ამწის ანემომეტრზე, ~25 მ)
     "crane_height_factor": 1.09,  # 10 მ → 25 მ დაქროლვა (იხ. CRANE_HEIGHT_FACTOR)
+    # 2026-12-08: ყვითელი ზონა — მხოლოდ გაფრთხილება, სტატუსს არ ცვლის. მოდელი
+    #   ტალღას ~2-ჯერ ანაკლებს (05.12: მოდელი 0.9, რეალური 1.6–2.5 — ნავიგაცია
+    #   დაიკეტა; 30.11: მოდელი 1.2, რეალური 1.1–1.8 — ღია). საცდელი რეჟიმი.
+    #   მეორე პირობა (MTA-ს ფაქტობრივი ≥1.5) — docs/pending/vessel-risk-mta-wave.md
+    "wave_vessel_warn": 1.20,  # ტალღა → „შესაძლებელია გემების მანევრირების შეზღუდვა“
     "wave_height":     1.50,  # ტალღა → გემების მანევრირება შეზღუდულია. დაწეულია 2.0-დან
                               # განზრახ: ტალღის კონსენსუსი სისტემატურად ანაკლებს.
     # ⚠ 2026-12-07: ტალღა ადრე 1.5 მ-ზე „საოპერაციო შეჩერებას“ რთავდა.
@@ -1181,6 +1186,11 @@ def compute_consensus(atmo_best, atmo_gfs, atmo_icon, atmo_ecmwf, marine, stormg
         if crane_risk:
             alerts.append("შესაძლებელია ამწეების შეჩერება — ძლიერი აღმოსავლეთის ქარი "
                           "(მოდელები მას ხშირად ანაკლებენ)")
+        # ტალღის ყვითელი ზონა — მხოლოდ მაშინ, როცა გემები ჯერ არ არის შეზღუდული
+        vessel_risk = bool(status == "operational"
+                           and (wave_h or 0) >= THRESHOLDS["wave_vessel_warn"])
+        if vessel_risk:
+            alerts.append(VESSEL_RISK_KA)
 
         result.append({
             "time": atmo_best[i]["time"],
@@ -1189,6 +1199,7 @@ def compute_consensus(atmo_best, atmo_gfs, atmo_icon, atmo_ecmwf, marine, stormg
             "wind_gusts": _r(wind_gusts),
             "wind_gusts_raw": _r(wind_gusts_raw),
             "crane_risk": crane_risk,
+            "vessel_risk": vessel_risk,
             "wind_direction": _r(wind_direction, 0),
             "precipitation": _r(precip),
             "precip_sources": precip_sources,
@@ -1957,6 +1968,18 @@ def _compute_status(wind, gusts, wave, vis, vis_min=None):
 # ⚠ 2026-10-27: ტელეგრამი ტექსტის ფერს არ უჭერს მხარს, ამიტომ სტატუსი
 #   ფერადი წრით გამოირჩევა: მწვანე / ნარინჯისფერი / წითელი (პორტალის ფერები).
 #   ადრე ✅ / 🟠 / 🚨 იყო და შეჩერება სხვა სტრიქონებში დაკარგული ჩანდა.
+VESSEL_RISK_KA = "შესაძლებელია გემების მანევრირების შეზღუდვა"
+VESSEL_RISK_EN = "Vessel manoeuvring may be restricted"
+VESSEL_RISK_EMOJI = "🟡"   # საათობრივ ჩამონათვალში 🟢-ის ნაცვლად
+
+
+def _hour_emoji(h) -> str:
+    """სტატუსის წრე; სტანდარტულ რეჟიმში ტალღის გაფრთხილებისას — 🟡."""
+    if h.get("status") == "operational" and h.get("vessel_risk"):
+        return VESSEL_RISK_EMOJI
+    return STATUS_EMOJI.get(h.get("status"), "ℹ️")
+
+
 STATUS_EMOJI = {"operational": "🟢", "barge": "🟡", "vessel": "🟠", "suspended": "🔴",
                 # უკუთავსებადობა: ძველი cache-ის ჩანაწერები
                 "warning": "⚠️"}
@@ -2382,7 +2405,8 @@ def send_digest_telegram(output: dict):
             #   მთლიანად bold. ტელეგრამი ტექსტის ფერს არ უჭერს მხარს
             #   (HTML-ში <font>/style არ მუშაობს), ფერს წრე აჩვენებს.
             f"{em} <b>{'Status' if en else 'სტატუსი'}: {st}</b>\n"
-            f"─────────────────\n"
+            + (f"⚠️ {VESSEL_RISK_EN if en else VESSEL_RISK_KA}\n" if c.get("vessel_risk") else "")
+            + f"─────────────────\n"
             f"💨 {'Wind' if en else 'ქარი'}: <b>{c['wind_speed']} {u}</b> | "
             f"{'gust' if en else 'დაქროლვა'}: <b>{c['wind_gusts']} {u}</b> | "
             f"{'dir' if en else 'მიმართ'}: <b>{_compass_full(c['wind_direction'], lang)}</b>\n"
@@ -2399,7 +2423,7 @@ def send_digest_telegram(output: dict):
             # დაქროლვა და არა საშუალო ქარი — სტატუსს (ამწე 21.5) ის განსაზღვრავს
             for h in next_hours:
                 t_label = h["time"][11:16] if len(h.get("time", "")) >= 16 else h.get("time", "")
-                hem = STATUS_EMOJI.get(h.get("status"), "ℹ️")
+                hem = _hour_emoji(h)
                 temp_str = f"{h['air_temp']}°C, " if h.get("air_temp") is not None else ""
                 rain_str = _precip_label(h.get("precipitation", 0), h.get("precip_sources"),
                                          h.get("precip_agreement"), h.get("precip_total"), lang,
@@ -2675,6 +2699,7 @@ def send_shift_handover_telegram(output: dict):
     win_em     = _precip_emoji(win_type)
     worst        = max(next_hours, key=lambda h: STATUS_SEVERITY.get(h.get("status"), 0))
     worst_status = worst.get("status")
+    shift_vessel_risk = any(h.get("vessel_risk") for h in next_hours)
     is_morning   = (shift_label == "დილის ცვლა")
 
     def _body(lang):
@@ -2697,6 +2722,9 @@ def send_shift_handover_telegram(output: dict):
                               else "სტანდარტული რეჟიმი — ცვლის განმავლობაში სრულად")
         else:
             status_summary = (STATUS_EN if en else STATUS_KA).get(worst_status, worst_status)
+        # ტალღის გაფრთხილება — მხოლოდ სტანდარტული რეჟიმის ცვლაში (სხვა დროს ზედმეტია)
+        risk_line = (f"⚠️ {VESSEL_RISK_EN if en else VESSEL_RISK_KA}\n"
+                     if worst_status == "operational" and shift_vessel_risk else "")
 
         shift_name = (("Morning shift" if is_morning else "Evening shift") if en else shift_label)
         temp_s = f"{max_temp}°C" if max_temp is not None else "--"
@@ -2709,7 +2737,8 @@ def send_shift_handover_telegram(output: dict):
                 f"─────────────────\n"
                 f"📊 Period: {period_start} — {period_end} ({shift_name})\n"
                 f"{STATUS_EMOJI.get(worst_status,'⚠️')} Status: <b>{status_summary}</b>\n"
-                f"─────────────────\n"
+                + risk_line
+                + f"─────────────────\n"
                 f"💨 Max wind gust: <b>{max_gust} {u}</b>\n"
                 f"🌊 Max wave height: <b>{max_wave} {m}</b>\n"
                 f"🌡 Max air temp: <b>{temp_s}</b>\n"
@@ -2725,7 +2754,8 @@ def send_shift_handover_telegram(output: dict):
                 f"─────────────────\n"
                 f"📊 პერიოდი: {period_start} — {period_end} ({shift_name})\n"
                 f"{STATUS_EMOJI.get(worst_status,'⚠️')} სტატუსი: <b>{status_summary}</b>\n"
-                f"─────────────────\n"
+                + risk_line
+                + f"─────────────────\n"
                 f"💨 ქარის მაქს. დაქროლვა: <b>{max_gust} {u}</b>\n"
                 f"🌊 ტალღის მაქს. სიმაღლე: <b>{max_wave} {m}</b>\n"
                 f"🌡 ჰაერის მაქს. ტემპ: <b>{temp_s}</b>\n"
@@ -2743,6 +2773,8 @@ def send_shift_handover_telegram(output: dict):
             seg_end_h   = (seg_start_h + len(seg)) % 24
             seg_worst   = max(seg, key=lambda h: STATUS_SEVERITY.get(h.get("status"), 0))
             sem         = STATUS_EMOJI.get(seg_worst.get("status"), "✅")
+            if seg_worst.get("status") == "operational" and any(h.get("vessel_risk") for h in seg):
+                sem = VESSEL_RISK_EMOJI
             seg_gust    = max(h["wind_gusts"]  for h in seg)
             seg_wave    = max(h["wave_height"] for h in seg)
             seg_rain    = round(sum(h["precipitation"] for h in seg), 1)
@@ -3079,7 +3111,7 @@ def build_output(consensus, sources_used, daily=None, models_now=None):
             "thresholds":     dict(THRESHOLDS),
         },
         "current": {k: now.get(k, v) for k, v in {
-            "time": "", "wind_speed": 0, "wind_speed_raw": None, "wind_gusts": 0, "wind_gusts_raw": None, "crane_risk": False,
+            "time": "", "wind_speed": 0, "wind_speed_raw": None, "wind_gusts": 0, "wind_gusts_raw": None, "crane_risk": False, "vessel_risk": False,
             "wind_direction": 0, "wave_height": 0, "precipitation": 0,
             "visibility_km": 10, "wave_period": 0, "wave_direction": 0,
             "swell_height": 0, "swell_period": 0, "swell_direction": 0,

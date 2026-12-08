@@ -1312,6 +1312,7 @@ const THR = {
   // 2026-12-07: ტალღა მხოლოდ გემების მანევრირებაზე მოქმედებს — ამწეებს არ აჩერებს
   // (ადრე 1.5 მ „საოპერაციო შეჩერებას“ რთავდა).
   wave:       1.50,  // ტალღა → გემების მანევრირება შეზღუდულია
+  waveWarn:   1.20,  // ყვითელი ზონა → „შესაძლებელია გემების მანევრირების შეზღუდვა“ (2026-12-08, საცდელი)
   // ნისლი — ᲝᲠᲘ ᲖᲦᲕᲐᲠᲘ (fetch.py-ის იდენტური).
   // გემები უფრო ადრე იზღუდება: ნავიგაციაა, მანძილები დიდია.
   // ამწე უფრო ინტენსიურ ნისლს უძლებს — ფაქტობრივად მაშინ ჩერდება,
@@ -1326,7 +1327,7 @@ Object.defineProperty(THR, 'suspWind', { get(){ return THR.suspended / THR.crane
 // meta.thresholds (fetch.py-ის სახელებით) → THR. მხოლოდ ვალიდური რიცხვები.
 const THR_KEYS = {
   wind_vessel: 'vessel', wind_suspended: 'suspended', crane_height_factor: 'craneHeight',
-  wave_height: 'wave', vis_vessel: 'visVessel', vis_cranes: 'visCranes',
+  wave_height: 'wave', wave_vessel_warn: 'waveWarn', vis_vessel: 'visVessel', vis_cranes: 'visCranes',
 };
 function applyThresholds(t) {
   if (!t || typeof t !== 'object') return;
@@ -1708,6 +1709,11 @@ function render(d) {
       : w >= THR.vessel
         ? (isEng ? 'Wind ≥ 17 m/s' : 'ქარი ≥ 17 მ/წმ')
         : (isEng ? `Wave ${fmt(wv)} m (limit ${THR.wave} m)` : `ტალღა ${fmt(wv)} მ (ზღვარი ${THR.wave} მ)`);
+  } else if (wv >= THR.waveWarn) {
+    // ყვითელი ზონა: მოდელი ტალღას ანაკლებს — ნავიგაცია შეიძლება დაიკეტოს. სტატუსს არ ცვლის.
+    vesselLevel = 'warn';
+    vesselText  = isEng ? 'Vessel Manoeuvring — Restriction possible' : 'გემების მანევრირება — შესაძლო შეზღუდვა';
+    vesselSub   = isEng ? 'Vessel manoeuvring may be restricted' : 'შესაძლებელია გემების მანევრირების შეზღუდვა';
   } else {
     vesselLevel = 'ok';
     vesselText  = isEng ? 'Vessel Manoeuvring — Permitted' : 'გემების მანევრირება — ნებადართული';
