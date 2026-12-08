@@ -3,8 +3,8 @@
     "location": "ფოთის პორტი",
     "lat": 42.15,
     "lon": 41.67,
-    "last_update": "2026-12-08 13:07",
-    "next_update": "2026-12-08 14:07",
+    "last_update": "2026-12-08 14:07",
+    "next_update": "2026-12-08 15:07",
     "sources_used": [
       "Open-Meteo/best_match",
       "Open-Meteo/GFS",
@@ -30,32 +30,32 @@
     }
   },
   "current": {
-    "time": "2026-12-08T13:00",
-    "wind_speed": 7.53,
-    "wind_speed_raw": 5.12,
-    "wind_gusts": 12.64,
-    "wind_gusts_raw": 8.6,
+    "time": "2026-12-08T14:00",
+    "wind_speed": 6.29,
+    "wind_speed_raw": 4.28,
+    "wind_gusts": 13.38,
+    "wind_gusts_raw": 9.1,
     "crane_risk": false,
     "vessel_risk": true,
-    "wind_direction": 248.0,
-    "wave_height": 1.5,
-    "precipitation": 1.5,
-    "visibility_km": 11.35,
-    "wave_period": 6.15,
-    "wave_direction": 273.0,
-    "swell_height": 1.46,
-    "swell_period": 5.33,
-    "swell_direction": 274.0,
-    "wind_wave_height": 0.26,
+    "wind_direction": 247.0,
+    "wave_height": 1.45,
+    "precipitation": 1.2,
+    "visibility_km": 12.77,
+    "wave_period": 6.05,
+    "wave_direction": 272.0,
+    "swell_height": 1.38,
+    "swell_period": 5.34,
+    "swell_direction": 273.0,
+    "wind_wave_height": 0.24,
     "water_temp": 14.33,
-    "current_speed": 0.26,
-    "air_temp": 6.3,
+    "current_speed": 0.27,
+    "air_temp": 6.4,
     "feels_like": 1.5,
     "status": "operational",
     "alerts": [
       "შესაძლებელია გემების მანევრირების შეზღუდვა"
     ],
-    "wind_spread": 0.4,
+    "wind_spread": 1.21,
     "confidence": "high",
     "source_count": 3,
     "dir_agreement": 1.0,
@@ -65,30 +65,30 @@
     "precip_agreement": 100,
     "wave_estimated": false,
     "gust_estimated": false,
-    "wave_max": 1.69,
+    "wave_max": 1.63,
     "wave_min": 1.0,
     "wave_sources": 5,
-    "wave_copernicus": 1.32,
-    "visibility_min": 4.72,
+    "wave_copernicus": 1.28,
+    "visibility_min": 7.02,
     "vis_estimated": false,
-    "humidity": 73.0,
-    "dew_point": 1.5,
-    "pressure": 1017.9,
+    "humidity": 70.0,
+    "dew_point": 1.2,
+    "pressure": 1017.7,
     "thunderstorm": false
   },
   "summary_24h": {
-    "window_start": "2026-12-08T13:00",
-    "window_end": "2026-12-09T12:00",
+    "window_start": "2026-12-08T14:00",
+    "window_end": "2026-12-09T13:00",
     "window_hours": 24,
     "max_wave_height": 1.79,
     "max_wind_gusts": 15.29,
-    "total_precip_24h": 38.0,
+    "total_precip_24h": 37.5,
     "max_precip_rate": 3.1,
     "rain_hours": 24,
     "min_visibility": 3.74,
-    "suspended_hours": 15,
+    "suspended_hours": 16,
     "warning_hours": 9,
-    "operational_hours": 24,
+    "operational_hours": 23,
     "forward_hours": 48,
     "restricted_hours": {
       "vessel": 9
@@ -748,13 +748,13 @@
     },
     {
       "time": "2026-12-08T13:00",
-      "wind_speed": 7.53,
-      "wind_speed_raw": 5.12,
+      "wind_speed": 7.48,
+      "wind_speed_raw": 5.09,
       "wind_gusts": 12.64,
       "wind_gusts_raw": 8.6,
       "crane_risk": false,
       "vessel_risk": true,
-      "wind_direction": 248.0,
+      "wind_direction": 247.0,
       "precipitation": 1.5,
       "precip_sources": 4,
       "precip_type": "mixed",
@@ -788,11 +788,11 @@
       "alerts": [
         "შესაძლებელია გემების მანევრირების შეზღუდვა"
       ],
-      "wind_spread": 0.4,
+      "wind_spread": 0.49,
       "dir_agreement": 1.0,
       "dir_fallback": false,
       "confidence": "high",
-      "source_count": 3,
+      "source_count": 2,
       "wind_pool": "elite"
     },
     {
@@ -805,9 +805,9 @@
       "vessel_risk": true,
       "wind_direction": 247.0,
       "precipitation": 1.2,
-      "precip_sources": 5,
+      "precip_sources": 4,
       "precip_type": "rain",
-      "precip_total": 5,
+      "precip_total": 4,
       "precip_agreement": 100,
       "visibility_km": 12.77,
       "visibility_min": 7.02,
@@ -3773,78 +3773,78 @@
   ],
   "models_now": {
     "best": {
-      "w": 5.81,
-      "g": 8.6,
-      "d": 243.0,
+      "w": 5.9,
+      "g": 9.1,
+      "d": 244.0,
       "p": 1.2,
-      "t": 6.3,
-      "v": 4.72
+      "t": 6.4,
+      "v": 7.02
     },
     "gfs": {
-      "w": 6.45,
-      "g": 6.7,
-      "d": 263.0,
+      "w": 6.48,
+      "g": 6.6,
+      "d": 261.0,
       "p": 0.1,
-      "t": 7.0,
-      "v": 18.6
+      "t": 7.2,
+      "v": 19.1
     },
     "icon_eu": {
-      "w": 5.81,
-      "g": 8.6,
-      "d": 243.0,
+      "w": 5.9,
+      "g": 9.1,
+      "d": 244.0,
       "p": 1.2,
-      "t": 6.3
+      "t": 6.4
     },
     "ecmwf": {
-      "w": 4.83,
-      "g": 8.0,
-      "d": 249.0,
-      "p": 1.5,
-      "t": 5.3,
-      "v": 4.72
+      "w": 3.11,
+      "g": 7.6,
+      "d": 244.0,
+      "p": 0.3,
+      "t": 5.8,
+      "v": 7.02
     },
     "yr_no": {
-      "w": 5.2,
-      "g": 6.5,
-      "d": 249.5,
+      "w": 5.4,
+      "g": 6.75,
+      "d": 254.4,
       "v": 10.0
     },
     "marine": {
-      "wave": 1.34,
-      "per": 6.15,
-      "sw": 1.32,
-      "sw_p": 5.25,
-      "ww": 0.26
+      "wave": 1.3,
+      "per": 6.05,
+      "sw": 1.28,
+      "sw_p": 5.15,
+      "ww": 0.24
     },
     "stormglass": {
-      "wave": 1.69,
-      "w": 1.93,
-      "v": 24.13
+      "wave": 1.63,
+      "w": 1.58,
+      "v": 23.83
     },
     "copernicus": {
-      "wave": 1.32,
-      "per": 6.47,
-      "dir": 276.86,
-      "sw": 1.19,
-      "sw2": 0.02,
-      "max": 1.91,
-      "crest": 1.43,
-      "kul": 1.45
+      "wave": 1.28,
+      "per": 6.32,
+      "dir": 276.52,
+      "sw": 1.16,
+      "sw2": 0.05,
+      "max": 1.84,
+      "crest": 1.35,
+      "kul": 1.4
     },
     "wave_models": {
       "ewam": {
         "wave": 1.0,
-        "per": 6.45,
-        "dir": 258.0,
+        "per": 6.3,
+        "dir": 254.0,
         "sw": 0.98,
-        "sw_p": 6.55
+        "sw_p": 6.4
       },
       "gwam": {
         "wave": 1.28,
-        "per": 6.4,
-        "dir": 281.0,
-        "sw": 1.2,
-        "sw_p": 6.7
+        "per": 6.3,
+        "dir": 280.0,
+        "sw": 1.18,
+        "sw_p": 6.65
       }
     }
   }
