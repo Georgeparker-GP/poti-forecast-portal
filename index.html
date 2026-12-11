@@ -544,6 +544,34 @@ table.rc b.v-crit {color:var(--txt-danger);font-weight:700;font-size:15px;}
 .rc-p{text-align:right;}
 .rc-vis{font-size:10px;margin-top:3px;font-family:'JetBrains Mono',monospace;}
 
+/* ── MTA-ს ბანერი: მოკლე სტრიქონი + დაჭერით სრული ბარათი (2026-12-11) ── */
+#mta-advisory .mta-row{display:flex;align-items:flex-start;gap:9px;cursor:pointer;user-select:none;}
+#mta-advisory .mta-chev{margin-left:auto;padding-left:10px;color:var(--mu);transition:transform .15s ease;line-height:1.4;}
+#mta-advisory.open .mta-chev{transform:rotate(180deg);}
+#mta-advisory .mta-row:focus-visible{outline:2px solid var(--ac);outline-offset:3px;border-radius:4px;}
+.mta-card{margin-top:10px;padding:12px 14px;border-radius:10px;background:var(--bg2);border:1px solid var(--br2);color:var(--tx);font-size:12.5px;}
+.mta-card .mc-h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;}
+.mta-card .mc-h b{font-size:13px;}
+.mta-card .mc-h span{color:var(--sb);font-size:11.5px;}
+.mta-card table{width:100%;border-collapse:collapse;}
+.mta-card th{font-size:10.5px;font-weight:500;color:var(--mu);text-align:left;padding:4px 6px;border-bottom:1px solid var(--br);}
+.mta-card td{padding:6px;border-bottom:1px solid var(--ov1);vertical-align:top;}
+.mta-card td:first-child{color:var(--sb);white-space:nowrap;}
+.mta-card td.n{font-family:'JetBrains Mono',monospace;}
+.mta-card tr:last-child td{border-bottom:none;}
+.mta-card .mc-notes{margin:10px 0 0;padding-left:16px;color:var(--sb);font-size:11.5px;}
+.mta-card .mc-notes li{margin:2px 0;}
+.mta-card .mc-sub{margin-top:12px;padding-top:10px;border-top:1px solid var(--br);}
+.mta-card table{table-layout:fixed;}
+.mta-card th:first-child,.mta-card td:first-child{width:34%;}
+.mta-card td{overflow-wrap:anywhere;}
+@media(max-width:600px){
+  #mta-advisory{margin:10px 12px 0 !important;padding:10px 12px !important;}
+  .mta-card{padding:10px;font-size:12px;}
+  .mta-card td,.mta-card th{padding:5px 4px;}
+  .mta-card td:first-child{white-space:normal;}
+}
+
 /* ── ამწის მინიშნება (2026-12-11) ──
    დაქროლვის უჯრაზე: მნიშვნელობა ამწის სიმაღლეზე (~25 მ) და მანძილი 21.5-ის
    ზღვრამდე. ბრაუზერის უბრალო title-ის ნაცვლად — თემის ფერებით. */
@@ -1029,13 +1057,17 @@ table.rc .rp{font-size:9px;color:var(--mu);opacity:.6;margin-top:2px;
 
 <!-- MTA-ს სინოპტიკოსის შენიშვნა. ინფორმაციულია — სტატუსს არ ცვლის,
      რადგან ეს პროგნოზია და არა გაზომვა. -->
-<div id="mta-advisory" style="display:none;background:rgba(240,192,74,0.12);border:1px solid rgba(240,192,74,0.5);border-radius:8px;margin:12px 24px 0;padding:10px 16px;color:var(--txt-warn);font-size:13px;align-items:flex-start;gap:9px;">
-  <span style="font-size:15px;line-height:1.3">📋</span>
-  <span>
-    <b id="mta-advisory-src">MTA</b>
-    <span id="mta-advisory-text"></span>
-    <span id="mta-advisory-until" style="color:var(--mu);font-weight:400"></span>
-  </span>
+<div id="mta-advisory" style="display:none;background:rgba(240,192,74,0.12);border:1px solid rgba(240,192,74,0.5);border-radius:8px;margin:12px 24px 0;padding:10px 16px;color:var(--txt-warn);font-size:13px;flex-direction:column;gap:0;">
+  <div class="mta-row" role="button" tabindex="0" aria-expanded="false" aria-controls="mta-advisory-card">
+    <span style="font-size:15px;line-height:1.3">📋</span>
+    <span style="flex:1;min-width:0">
+      <b id="mta-advisory-src">MTA</b>
+      <span id="mta-advisory-text"></span>
+      <span id="mta-advisory-until" style="color:var(--mu);font-weight:400"></span>
+    </span>
+    <span class="mta-chev" aria-hidden="true">▾</span>
+  </div>
+  <div id="mta-advisory-card" class="mta-card" hidden></div>
 </div>
 
 <div id="status-bar" class="status-bar operational">
@@ -1694,6 +1726,40 @@ async function refreshNow() {
 // სინოპტიკოსის თვისებრივი შეფასება, რომელსაც მოდელი ვერ აწარმოებს.
 // განზრახ არ ცვლის პორტის სტატუსს: ეს პროგნოზია და შეიძლება არ გამართლდეს
 // (25 აგვისტოს ღამის ჭექა-ქუხილი იწინასწარმეტყველა და არ მოვიდა).
+// 2026-12-11: ბანერი მოკლეა — დაქროლვა დღე/ღამე და ვადა; სრული ცხრილი დაჭერით იხსნება.
+function _mtaShortDate(t){            // "2026-12-12 10:00" → "12.12 10:00"
+  const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})/.exec(t || '');
+  return m ? `${m[3]}.${m[2]} ${m[4]}` : (t || '');
+}
+function _mtaEsc(x){ return String(x == null ? '' : x).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function _mtaGust(p){ return p && Array.isArray(p.gust) ? `${p.gust[0]}–${p.gust[1]}` : null; }
+
+function _mtaCard(fc, ENG){
+  const P = fc && fc.periods;
+  if (!P || !(P.day || P.night)) return '';
+  const cols = ['day','night'].filter(k => P[k]);
+  const lbl = {day: ENG?'Day':'დღე', night: ENG?'Night':'ღამე'};
+  const v = (k, f) => _mtaEsc(P[k][f] != null ? P[k][f] : '—');
+  const rows = [
+    [ENG?'Wind, m/s':'ქარი, მ/წმ',       k => v(k,'wind'), true],
+    [ENG?'Gusts, m/s':'დაქროლვა, მ/წმ',  k => _mtaGust(P[k]) || '—', true],
+    [ENG?'Wave, m':'ტალღა, მ',           k => v(k,'wave_m'), true],
+    [ENG?'Sea state':'ღელვა, ბალი',      k => v(k,'sea_state'), true],
+    [ENG?'Visibility, mi':'ხილვადობა, მილი', k => v(k,'vis_miles'), true],
+    [ENG?'Precipitation':'ნალექი',       k => v(k, ENG?'precip_eng':'precip'), false],
+    [ENG?'Cloud':'ღრუბლიანობა',          k => v(k, ENG?'cloud_eng':'cloud'), false],
+  ];
+  // დაქროლვის შენიშვნები ცხრილს იმეორებს — ბარათში მხოლოდ დანარჩენი (ნალექი, მინაწერები)
+  const notes = ((ENG && fc.notes_eng && fc.notes_eng.length ? fc.notes_eng : fc.notes) || [])
+    .filter(n => !/პროგნოზით დაქროლვა|forecast gusts/.test(n));
+  return `<div class="mc-h"><b>${ENG?'MTA forecast':'MTA-ს პროგნოზი'} ${_mtaEsc(fc.bulletin || '')}</b>`
+    + `<span>${_mtaEsc(fc.valid || '')}</span></div>`
+    + `<table><thead><tr><th></th>${cols.map(k=>`<th>${lbl[k]}</th>`).join('')}</tr></thead><tbody>`
+    + rows.map(([h, f, num]) => `<tr><td>${h}</td>${cols.map(k=>`<td class="${num?'n':''}">${f(k)}</td>`).join('')}</tr>`).join('')
+    + `</tbody></table>`
+    + (notes.length ? `<ul class="mc-notes">${notes.map(n=>`<li>${_mtaEsc(n)}</li>`).join('')}</ul>` : '');
+}
+
 function renderMtaAdvisory(d) {
   const box = document.getElementById('mta-advisory');
   if (!box) return;
@@ -1701,25 +1767,79 @@ function renderMtaAdvisory(d) {
   if (!a || !a.notes || !a.notes.length) { box.style.display = 'none'; return; }
 
   const ENG = currentLang === 'eng';
+  const storm = a.kind === 'storm';
+  const fc = storm ? a.forecast : a;               // რეგულარული პროგნოზი (თუ არის)
   document.getElementById('mta-advisory-src').textContent =
     (a.source || 'MTA') + (a.bulletin ? ' ' + a.bulletin : '') + ':';
-  // ENG რეჟიმში ინგლისური ვარიანტი, თუ ბექენდმა გამოგზავნა
-  const notes = (ENG && Array.isArray(a.notes_eng) && a.notes_eng.length)
-    ? a.notes_eng : a.notes;
-  document.getElementById('mta-advisory-text').textContent = ' ' + notes.join(' · ');
-  // საშტორმო (kind: 'storm') — გამოცემის დრო, ვადა მხოლოდ შენიშვნისაა
-  const until = a.valid_until ? (ENG ? '  · valid until ' : '  · ძალაშია ') + a.valid_until : '';
-  const when = a.kind === 'storm' && a.issued
-    ? (ENG ? '  · issued ' : '  · გამოცემულია ') + a.issued + until
-    : until;
-  document.getElementById('mta-advisory-until').textContent = when;
+
+  // ── მოკლე სტრიქონი ──
+  let line;
+  const allNotes = (ENG && Array.isArray(a.notes_eng) && a.notes_eng.length) ? a.notes_eng : a.notes;
+  if (storm) {
+    // საშტორმოს საკუთარი შენიშვნები; პროგნოზი — ბარათში
+    line = allNotes.slice(0, a.n_storm_notes || allNotes.length).join(' · ');
+  } else {
+    const P = a.periods || {};
+    const gd = _mtaGust(P.day), gn = _mtaGust(P.night);
+    if (gd || gn) {
+      const u = ENG ? 'm/s' : 'მ/წმ';
+      line = (ENG ? 'gusts ' : 'დაქროლვა ')
+        + (gd && gn && gd === gn ? `${gd} ${u}`
+           : [gd && `${ENG?'day':'დღე'} ${gd}`, gn && `${ENG?'night':'ღამე'} ${gn}`].filter(Boolean).join(' · ') + ` ${u}`);
+    } else {
+      line = allNotes[0] || '';
+    }
+    const txt = allNotes.join(' ').toLowerCase();
+    if (/ელჭ|ჭექ|thunder/.test(txt)) line += ' · ⛈';
+    else if (/წვიმ|rain|თოვ|snow/.test(txt)) line += ' · 🌧';
+  }
+  document.getElementById('mta-advisory-text').textContent = ' ' + line;
+
+  // ── ვადა ──
+  const until = a.valid_until ? ' · ' + _mtaShortDate(a.valid_until) + (ENG ? '' : '-მდე') : '';
+  const untilTxt = ENG && a.valid_until ? ' · until ' + _mtaShortDate(a.valid_until) : until;
+  document.getElementById('mta-advisory-until').textContent =
+    storm && a.issued ? (ENG ? ' · issued ' : ' · გამოცემულია ') + _mtaShortDate(a.issued) + untilTxt : untilTxt;
+
+  // ── ბარათი (დაჭერით) ──
+  const card = document.getElementById('mta-advisory-card');
+  const row  = box.querySelector('.mta-row');
+  let html = '';
+  if (storm) {
+    html = `<div class="mc-h"><b>${ENG?'Storm warning':'საშტორმო გაფრთხილება'} ${_mtaEsc(a.bulletin||'')}</b>`
+      + `<span>${a.issued ? (ENG?'issued ':'გამოცემულია ') + _mtaEsc(_mtaShortDate(a.issued)) : ''}`
+      + `${a.valid_until ? ' · ' + (ENG?'valid until ':'ძალაშია ') + _mtaEsc(_mtaShortDate(a.valid_until)) : ''}</span></div>`
+      + `<ul class="mc-notes" style="margin-top:0">${allNotes.slice(0, a.n_storm_notes || allNotes.length).map(n=>`<li>${_mtaEsc(n)}</li>`).join('')}</ul>`;
+    const fcHtml = _mtaCard(fc, ENG);
+    if (fcHtml) html += `<div class="mc-sub">${fcHtml}</div>`;
+  } else {
+    html = _mtaCard(fc, ENG);
+  }
+  card.innerHTML = html;
+  const expandable = !!html;
+  row.style.cursor = expandable ? 'pointer' : 'default';
+  box.querySelector('.mta-chev').style.display = expandable ? '' : 'none';
+  if (!expandable) { card.hidden = true; box.classList.remove('open'); row.setAttribute('aria-expanded','false'); }
+
   // საშტორმო წითლად, რომ ჩვეულებრივ შენიშვნაში არ აირიოს
-  const storm = a.kind === 'storm';
   box.style.color       = storm ? 'var(--txt-danger)' : 'var(--txt-warn)';
   box.style.background  = storm ? 'rgba(245,90,90,0.12)' : 'rgba(240,192,74,0.12)';
   box.style.borderColor = storm ? 'rgba(245,90,90,0.55)' : 'rgba(240,192,74,0.5)';
   box.style.display = 'flex';
 }
+(function(){
+  const box = document.getElementById('mta-advisory');
+  if (!box) return;
+  const row = box.querySelector('.mta-row'), card = document.getElementById('mta-advisory-card');
+  function toggle(){
+    if (!card.innerHTML) return;
+    const open = card.hidden;
+    card.hidden = !open; box.classList.toggle('open', open);
+    row.setAttribute('aria-expanded', String(open));
+  }
+  row.addEventListener('click', toggle);
+  row.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+})();
 
 // ═══ ამბიენტური ტონი ═══
 // ფონი სუსტად იღებება მიმდინარე სტატუსის ფერში. მიზანი: მდგომარეობა
