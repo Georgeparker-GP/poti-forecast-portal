@@ -203,15 +203,29 @@ def _wave_factor(direction) -> float:
     return WAVE_CAL_SEA if (d >= WAVE_SEA_FROM or d <= WAVE_SEA_TO) else WAVE_CAL_LAND
 
 
+# ⚠ 2026-12-11: აღმოსავლეთის ×1.4 მხოლოდ ამწის შემოწმებაზეა. MTA-ს 68 გაზომვით
+#   აღმოსავლეთის ქარზე 10 მ-ის დაქროლვა მოდელს 1.25–1.27-ჯერ აღემატება
+#   (ნებისმიერ სიძლიერეზე) — ეს ×1.3-ია. ×1.4 ამწის ანემომეტრის (25 მ,
+#   ღია ექსპოზიცია) გაჩერებებით დადგინდა და იქ მუშაობს; გემების ზღვარზე
+#   (17) კი აჭარბებდა: 11.12 14:00 პორტი გაიხსნა, პორტალი 17.08-ით 🟠-ს
+#   აჩვენებდა (×1.3-ით 15.9). ამიტომ ეკრანზე და გემებზე ×1.3, ამწეზე ×1.4.
 def _calibrate_gust(raw, direction):
-    """ნედლი მოდელური დაქროლვა → (კალიბრირებული, აღმოსავლეთის ძლიერი ქარია თუ არა)."""
+    """ნედლი დაქროლვა → (კალიბრირებული 10 მ-ზე — ეკრანი და გემები, აღმოსავლეთის ძლიერია თუ არა)."""
     if raw is None:
         return None, False
     east_strong = (direction is not None and EAST_SECTOR[0] <= direction <= EAST_SECTOR[1]
                    and raw >= EAST_STRONG_RAW)
     west = direction is not None and WEST_SECTOR[0] <= direction <= WEST_SECTOR[1]
-    k = GUST_CAL_EAST_STRONG if east_strong else GUST_CAL_WEST if west else GUST_CALIBRATION
+    k = GUST_CAL_WEST if west else GUST_CALIBRATION
     return raw * k, east_strong
+
+
+def _crane_gust(raw, direction):
+    """ამწის შემოწმების დაქროლვა (10 მ-ის ეკვივალენტი): აღმოსავლეთის ძლიერზე ×1.4, სხვა — როგორც ეკრანზე."""
+    g, east_strong = _calibrate_gust(raw, direction)
+    if g is None:
+        return None
+    return raw * GUST_CAL_EAST_STRONG if east_strong else g
 
 BASE_WEIGHTS = {
     "best_match": 0.22, "gfs": 0.13, "icon_eu": 0.09, "ecmwf": 0.25,
@@ -584,10 +598,12 @@ def build_daily_summary(daily_atmo, daily_marine):
         wave_max = round(wave_max_raw * _wave_factor(_wd), 2)
         # იგივე კალიბრაცია, რაც საათობრივზე — თორემ კვირის ხედი სხვა ვერდიქტს მისცემდა
         gust, _ = _calibrate_gust(a["gust_max"], a.get("wind_dir"))
+        cgust = _crane_gust(a["gust_max"], a.get("wind_dir"))
         k = (gust / a["gust_max"]) if gust and a["gust_max"] else 1.0
         wind = a["wind_max"] * k if a["wind_max"] is not None else None
-        status, alerts = _compute_status(wind, gust, wave_max, 999)
+        status, alerts = _compute_status(wind, gust, wave_max, 999, crane_gust=cgust)
         result.append({**a, "gust_max": _r(gust) if gust is not None else None,
+                       "crane_gust": _r(cgust) if cgust is not None else None,
                        "wind_max": _r(wind) if wind is not None else None,
                        "wind_max_raw": a["wind_max"],
                        "gust_max_raw": a["gust_max"], "wave_max": wave_max,
@@ -1047,6 +1063,7 @@ def compute_consensus(atmo_best, atmo_gfs, atmo_icon, atmo_ecmwf, marine, stormg
 
         # 3c. კალიბრაცია — მიმართულებაზე დამოკიდებული (აღმოსავლეთის ძლიერი ქარი)
         wind_gusts, east_strong = _calibrate_gust(wind_gusts_raw, wind_direction)
+        crane_gust = _crane_gust(wind_gusts_raw, wind_direction)
         # ⚠ 2026-10-26: საშუალო ქარიც იმავე კოეფიციენტით მრავლდება. ადრე
         #   მხოლოდ დაქროლვა იზრდებოდა და ეკრანზე 8.6 / 18.2 ჩანდა — gust
         #   factor 2.1, რაც ფიზიკურად არარეალურია (MTA-ზე მედიანა 1.4).
@@ -1226,7 +1243,7 @@ def compute_consensus(atmo_best, atmo_gfs, atmo_icon, atmo_ecmwf, marine, stormg
                     break
 
         status, alerts = _compute_status(wind_speed, wind_gusts, wave_h,
-                                         visibility, visibility_min)
+                                         visibility, visibility_min, crane_gust=crane_gust)
         crane_risk = crane_risk and status != "suspended"
         if crane_risk:
             alerts.append("შესაძლებელია ამწეების შეჩერება — ძლიერი აღმოსავლეთის ქარი "
@@ -1243,6 +1260,7 @@ def compute_consensus(atmo_best, atmo_gfs, atmo_icon, atmo_ecmwf, marine, stormg
             "wind_speed_raw": _r(wind_speed_raw),
             "wind_gusts": _r(wind_gusts),
             "wind_gusts_raw": _r(wind_gusts_raw),
+            "crane_gust": _r(crane_gust) if crane_gust is not None else None,
             "crane_risk": crane_risk,
             "vessel_risk": vessel_risk,
             "wind_direction": _r(wind_direction, 0),
@@ -1993,7 +2011,7 @@ def _estimate_wave_from_wind(v, direction=None):
 STATUS_RANK = {"operational": 0, "barge": 1, "vessel": 2, "suspended": 3}
 
 
-def _compute_status(wind, gusts, wave, vis, vis_min=None):
+def _compute_status(wind, gusts, wave, vis, vis_min=None, crane_gust=None):
     """საოპერაციო სტატუსი — იდენტური index.html-ის computeStatus()-ისა.
 
     კრიტიკული: ორივე მხარემ ერთი და იგივე ვერდიქტი უნდა გამოიტანოს.
@@ -2018,9 +2036,11 @@ def _compute_status(wind, gusts, wave, vis, vis_min=None):
     # დამრგვალებაც აქ ხდება — მნიშვნელობები შეწონილი საშუალოებია და
     # ნედლად სრული მცურავი წერტილით გამოდიოდა.
     # ამწის ზღვარი 25 მ-ზეა — 10-მეტრიანი დაქროლვა ამწის სიმაღლეზე გადაითვლება
-    crane_wind = max_wind * THRESHOLDS["crane_height_factor"]
+    # ამწეს საკუთარი დაქროლვა აქვს (აღმოსავლეთის ძლიერზე ×1.4, იხ. _crane_gust)
+    crane_10 = max(max_wind, crane_gust or 0)
+    crane_wind = crane_10 * THRESHOLDS["crane_height_factor"]
     if crane_wind >= THRESHOLDS["wind_suspended"]:
-        alerts.append(f"ქარის აფეთქება: {max_wind:.1f} მ/წმ (ამწის სიმაღლეზე ≈{crane_wind:.1f}; "
+        alerts.append(f"ქარის აფეთქება: {crane_10:.1f} მ/წმ (ამწის სიმაღლეზე ≈{crane_wind:.1f}; "
                       f"ლიმიტი: {THRESHOLDS['wind_suspended']})")
         esc("suspended")
     elif max_wind >= THRESHOLDS["wind_vessel"]:
@@ -3220,7 +3240,7 @@ def build_output(consensus, sources_used, daily=None, models_now=None):
             "wind_direction": 0, "wave_height": 0, "precipitation": 0,
             # ⚠ 2026-12-11: ეს სამი ველი current-ში არ გადადიოდა — Telegram-ის
             #   მიმდინარე ბლოკში თოვლი არ ჩანდა, ტალღის მინიშნებაში კი კოეფიციენტი.
-            "wave_height_raw": None, "wave_factor": None, "precip_type": None,
+            "wave_height_raw": None, "wave_factor": None, "precip_type": None, "crane_gust": None,
             "visibility_km": 10, "wave_period": 0, "wave_direction": 0,
             "swell_height": 0, "swell_period": 0, "swell_direction": 0,
             "wind_wave_height": 0,
