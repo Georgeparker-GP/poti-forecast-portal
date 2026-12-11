@@ -576,6 +576,12 @@ table.rc b.v-crit {color:var(--txt-danger);font-weight:700;font-size:15px;}
    დაქროლვის უჯრაზე: მნიშვნელობა ამწის სიმაღლეზე (~25 მ) და მანძილი 21.5-ის
    ზღვრამდე. ბრაუზერის უბრალო title-ის ნაცვლად — თემის ფერებით. */
 [data-crane]{cursor:help;}
+/* ტელეფონი: iOS Safari უჯრაზე შეხებას „click“-ად მხოლოდ cursor:pointer-ით აღიქვამს;
+   წყვეტილი ხაზი მიანიშნებს, რომ რიცხვზე დაჭერა შეიძლება. */
+@media (hover:none){
+  [data-crane],[data-conf]{cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  [data-crane] b, td[data-crane]{text-decoration:underline dotted;text-decoration-color:var(--mu);text-underline-offset:3px;}
+}
 .ctip{position:fixed;z-index:9999;pointer-events:none;opacity:0;transform:translateY(4px);
   transition:opacity .12s ease,transform .12s ease;
   min-width:212px;padding:11px 13px 12px;border-radius:12px;
