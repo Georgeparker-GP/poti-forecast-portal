@@ -790,6 +790,15 @@ class MtaFormatsTest(unittest.TestCase):
         assert d["sea_state"] == "4/3–4" and d["precip"] == "უმნიშვნელო ნალექი"
         assert d["precip_eng"] == "No significant precipitation"
 
+    def test_current_carries_new_fields(self):
+        h = {"time": "2026-12-11T12:00", "wind_speed": 5.0, "wind_gusts": 9.0, "wave_height": 2.0,
+             "wave_height_raw": 1.43, "wave_factor": 1.4, "precip_type": "snow", "precipitation": 0.5,
+             "status": "operational"}
+        with mock.patch.object(fetch, "_current_hour_index", return_value=0):
+            out = fetch.build_output([h], ["x"], [], {})
+        c = out["current"]
+        assert c["wave_height_raw"] == 1.43 and c["wave_factor"] == 1.4 and c["precip_type"] == "snow"
+
 
 if __name__ == "__main__":
     unittest.main()
