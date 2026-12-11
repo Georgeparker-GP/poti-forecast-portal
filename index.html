@@ -1468,7 +1468,14 @@ const VIS_CAP = 10;
 function fmtVis(v){ return v==null ? '--' : Number(v) > VIS_CAP ? '10+' : fmt(v); }
 // დაქროლვა ცხრილებში 10 მ-ზეა; ამწის ზღვარი 25 მ-ზე — უჯრაზე მიტანისას ჩნდება
 // მინიშნება ამწის სიმაღლის მნიშვნელობით (data-crane="<დაქროლვა 10 მ-ზე>").
-function craneAttr(g){ return g == null ? '' : `data-crane="${Number(g)}"`; }
+// cg — ამწის შემოწმების დაქროლვა (crane_gust: აღმოსავლეთის ძლიერზე ×1.4), g10 — ეკრანზე ნაჩვენები
+function craneAttr(g10, cg){
+  if (g10 == null) return '';
+  const c = cg != null ? Math.max(Number(cg), Number(g10)) : Number(g10);
+  return `data-crane="${c}" data-g10="${Number(g10)}"`;
+}
+// ამწის ზღვართან შესადარებელი დაქროლვა (10 მ-ზე)
+function craneWind(h){ return Math.max(h.wind_speed||0, h.wind_gusts||0, h.crane_gust||0); }
 
 const CRANE_SVG = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
   stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1487,10 +1494,11 @@ const CRANE_SVG = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" s
     document.body.appendChild(tip);
     return tip;
   }
-  function render(g){
+  function render(g, g10){
     const ENG = currentLang === 'eng';
+    if (!Number.isFinite(g10)) g10 = g;
     const lim = THR.suspended, v = g * THR.craneHeight;
-    const col = v >= lim ? 'var(--rd)' : g >= THR.vessel ? 'var(--or)' : 'var(--gn)';
+    const col = v >= lim ? 'var(--rd)' : g10 >= THR.vessel ? 'var(--or)' : 'var(--gn)';
     const pct = Math.min(v / (lim * 1.25), 1) * 100, mark = (1 / 1.25) * 100;
     const left = lim - v;
     const state = v >= lim
@@ -1503,7 +1511,7 @@ const CRANE_SVG = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" s
       + `<div class="ct-lbl">${ENG ? 'Gust at crane height (~25 m)' : 'დაქროლვა ამწის სიმაღლეზე (~25 მ)'}</div>`
       + `<div class="ct-val">≈${v.toFixed(1)}<small>${ENG ? 'm/s' : 'მ/წმ'}</small></div></div></div>`
       + `<div class="ct-bar"><i style="width:${pct.toFixed(0)}%"></i><b style="left:${mark.toFixed(0)}%"></b></div>`
-      + `<div class="ct-foot"><span>${ENG ? 'limit' : 'ზღვარი'} ${lim} · 10 ${ENG ? 'm' : 'მ'}: ${g.toFixed(1)}</span><span>${state}</span></div>`;
+      + `<div class="ct-foot"><span>${ENG ? 'limit' : 'ზღვარი'} ${lim} · 10 ${ENG ? 'm' : 'მ'}: ${g10.toFixed(1)}</span><span>${state}</span></div>`;
   }
   // კონსენსუსის ნდობა: რას ნიშნავს და სად ვართ σ-ის შკალაზე
   function renderConf(ds){
@@ -1546,7 +1554,7 @@ const CRANE_SVG = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" s
     } else {
       const g = Number(node.dataset.crane);
       if (!Number.isFinite(g)) return;
-      cur = node; el().classList.remove('wide'); render(g);
+      cur = node; el().classList.remove('wide'); render(g, Number(node.dataset.g10));
     }
     place(x, y); el().classList.add('on');
   }
@@ -1634,7 +1642,8 @@ function computeStatus(h) {
   const v = effVis(h);
   const maxWind = Math.max(w, g);
 
-  if (maxWind >= THR.suspWind || v <= THR.visCranes)
+  // ამწეს საკუთარი დაქროლვა აქვს (crane_gust: აღმოსავლეთის ძლიერზე ×1.4)
+  if (craneWind(h) >= THR.suspWind || v <= THR.visCranes)
     return 'suspended';
   if (maxWind >= THR.vessel || wv >= THR.wave || v <= THR.visVessel)
     return 'vessel';
@@ -1958,7 +1967,7 @@ function render(d) {
 
   // ამწეები — მხოლოდ suspended ზღვარზე იცვლება
   // ამწეს ᲝᲠᲘ მიზეზი აჩერებს: ქარი ან ინტენსიური ნისლი (≤80 მ).
-  const cranesStop = w >= THR.suspWind || vis <= THR.visCranes;
+  const cranesStop = craneWind(c) >= THR.suspWind || vis <= THR.visCranes;
   // ადრეული გაფრთხილება (2026-10-15): ძლიერ აღმოსავლეთის ქარზე მოდელები
   // ანაკლებენ — ×1.6-ის დონეზე ამწის ზღვარი გადაილახებოდა. სტატუსს არ ცვლის.
   const craneRisk = !cranesStop && !!c.crane_risk;
@@ -1971,7 +1980,7 @@ function render(d) {
         : (isEng ? 'Cranes — Operational' : 'ამწეები — ოპერაციული'));
 
   // გემების მანევრირება — 4 დონის ერთიანი ლოგიკა
-  const depBlocked = w >= THR.suspWind || vis <= THR.visCranes;
+  const depBlocked = craneWind(c) >= THR.suspWind || vis <= THR.visCranes;
   let vesselLevel, vesselText, vesselSub;
 
   if (depBlocked) {
@@ -2341,7 +2350,7 @@ function render(d) {
         return `<tr>
           <td class="rc-t">${t}</td>
           <td class="rc-n"><b class="${wLvl(ws)}">${fmt(ws,1)}</b></td>
-          <td class="rc-n" ${craneAttr(wg)}><b class="${wLvl(wg)}">${fmt(wg,1)}</b></td>
+          <td class="rc-n" ${craneAttr(wg, h.crane_gust)}><b class="${craneWind(h) >= THR.suspWind ? 'v-crit' : wLvl(wg)}">${fmt(wg,1)}</b></td>
           <td class="rc-d">${dirCell}</td>
           <td class="rc-n"><b>${tp!=null?fmt(tp,1):'--'}</b><span class="ru">°</span></td>
           <td class="rc-r"><b class="${rCls}">${rTxt}</b>${agr}</td>
@@ -2411,7 +2420,7 @@ function buildTable(fc) {
     const nc  = i===0?'row-now':'';
     const w   = h.wind_speed||0, g=h.wind_gusts||0;
     const mw  = Math.max(w,g);
-    const wc  = mw>=THR.suspWind?'t-rd': mw>=THR.vessel?'t-or':'t-gn';
+    const wc  = craneWind(h)>=THR.suspWind?'t-rd': mw>=THR.vessel?'t-or':'t-gn';
     const vc  = (h.wave_height||0)>=THR.wave?'t-or': (h.wave_height||0)>=THR.waveWarn?'t-yw':'t-gn';
     const _v = h.visibility_km!=null ? h.visibility_km : 99;
     const visc= _v<=THR.visCranes?'t-rd': _v<=THR.visVessel?'t-or': _v<=1?'t-yw':'t-mu';
@@ -2425,7 +2434,7 @@ function buildTable(fc) {
       <td class="t-time">${h.time.slice(0,16).replace('T',' ')}${i===0?' ▶':''}</td>
       <td class="t-num ${tc}">${temp}</td>
       <td class="t-num ${wc}">${fmt(h.wind_speed)}</td>
-      <td class="t-num ${mw>=THR.suspWind?'t-rd': mw>=THR.vessel?'t-or':''}" ${craneAttr(h.wind_gusts)}>${fmt(h.wind_gusts)}</td>
+      <td class="t-num ${craneWind(h)>=THR.suspWind?'t-rd': mw>=THR.vessel?'t-or':''}" ${craneAttr(h.wind_gusts, h.crane_gust)}>${fmt(h.wind_gusts)}</td>
       <td class="t-num t-mu">${dir}</td>
       <td class="t-num ${vc}">${fmt(h.wave_height)}</td>
       <td class="t-num ${(h.precipitation||0)>=2?'t-yw':'t-mu'}">${(h.precipitation||0)>=0.1&&h.precip_type&&h.precip_type!=='rain'?(h.precip_type==='snow'?'❄️ ':'🌨️ '):''}${fmt(h.precipitation)}</td>
@@ -2483,7 +2492,7 @@ function renderWeekMini(daily){
   const rows = daily.slice(0,7).map((d,i)=>{
     const dt   = new Date(d.date+'T00:00');
     const mw   = Math.max(d.wind_max||0, d.gust_max||0);
-    const wCol = mw>=THR.suspWind?'var(--rd)': mw>=THR.vessel?'var(--or)':'var(--gn)';
+    const wCol = Math.max(mw, d.crane_gust||0)>=THR.suspWind?'var(--rd)': mw>=THR.vessel?'var(--or)':'var(--gn)';
     const vCol = (d.wave_max||0)>=THR.wave?'var(--or)': (d.wave_max||0)>=THR.waveWarn?'var(--yw)':'var(--tl)';
     const rn   = d.precip_sum||0;
     const rCol = rn>=25?'var(--rd)': rn>=10?'var(--or)': rn>=1?'var(--bl)':'var(--mu)';
@@ -2496,7 +2505,7 @@ function renderWeekMini(daily){
       <td class="wk-day">${WD[dt.getDay()]} ${d.date.slice(5).replace('-','.').replace(/^0/,'')}</td>
       <td class="wk-ico">${weekEmoji(d)}</td>
       <td class="wk-n"><b style="color:${wCol}">${fmt(d.wind_max,1)}</b>${bar(d.wind_max||0, 25, wCol)}</td>
-      <td class="wk-n" ${craneAttr(d.gust_max)}><b style="color:${wCol}">${fmt(d.gust_max,1)}</b></td>
+      <td class="wk-n" ${craneAttr(d.gust_max, d.crane_gust)}><b style="color:${wCol}">${fmt(d.gust_max,1)}</b></td>
       <td class="wk-n wk-dir" title="${d.wind_dir!=null?Math.round(d.wind_dir)+'°':''}">${dir}</td>
       <td class="wk-n"><b style="color:${vCol}">${fmt(d.wave_max)}</b>${bar(d.wave_max||0, 3, vCol)}</td>
       <td class="wk-n"><b style="color:${rCol}">${fmt(rn,1)}</b></td>
@@ -2527,7 +2536,7 @@ function buildWeekTable(daily) {
     const rc  = st==='suspended'?'row-suspended':'';
     const nc  = i===0?'row-now':'';
     const mw  = Math.max(d.wind_max||0, d.gust_max||0);
-    const wc  = mw>=THR.suspWind?'t-rd': mw>=THR.vessel?'t-or':'t-gn';
+    const wc  = Math.max(mw, d.crane_gust||0)>=THR.suspWind?'t-rd': mw>=THR.vessel?'t-or':'t-gn';
     const vc  = (d.wave_max||0)>=THR.wave?'t-or': (d.wave_max||0)>=THR.waveWarn?'t-yw':'t-gn';
     const dir = d.wind_dir!=null ? `${Math.round(d.wind_dir)}° ${toCompass(d.wind_dir)}` : '--';
     const tmax = d.temp_max!=null ? fmt(d.temp_max,1) : '--';

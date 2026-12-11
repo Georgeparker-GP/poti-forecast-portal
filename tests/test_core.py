@@ -538,7 +538,10 @@ class EastStormTest(unittest.TestCase):
         return fetch.compute_consensus(src, None, None, None, sea, None, None, None)[0]
 
     def test_east_strong_factor(self):
-        self.assertEqual(self._h(14.7, 85)["wind_gusts"], round(14.7 * 1.4, 2))
+        # 2026-12-11: ეკრანზე/გემებზე აღმოსავლეთიც ×1.3; ×1.4 — მხოლოდ ამწის შემოწმებაში
+        self.assertEqual(self._h(14.7, 85)["wind_gusts"], round(14.7 * 1.3, 2))
+        self.assertEqual(self._h(14.7, 85)["crane_gust"], round(14.7 * 1.4, 2))
+        self.assertEqual(self._h(14.7, 270)["crane_gust"], round(14.7 * 1.47, 2))
         self.assertEqual(self._h(14.7, 180)["wind_gusts"], round(14.7 * 1.3, 2))
         self.assertEqual(self._h(14.7, 270)["wind_gusts"], round(14.7 * 1.47, 2))
         self.assertEqual(self._h(9.0, 85)["wind_gusts"], round(9.0 * 1.3, 2))   # სუსტი — ×1.3
@@ -688,7 +691,8 @@ class MtaFormatsTest(unittest.TestCase):
         g, east = fetch._calibrate_gust(12.4, 280.0)
         assert round(g, 2) == round(12.4 * 1.47, 2) and not east
         assert round(fetch._calibrate_gust(10.0, 200.0)[0], 2) == 13.0      # სამხრეთი — ×1.3
-        assert round(fetch._calibrate_gust(12.0, 90.0)[0], 2) == 16.8       # აღმოსავლეთი — ×1.4
+        assert round(fetch._calibrate_gust(12.0, 90.0)[0], 2) == 15.6       # აღმოსავლეთი — ეკრანზე ×1.3
+        assert round(fetch._crane_gust(12.0, 90.0), 2) == 16.8              # … ამწეზე ×1.4
         # 04.12 15:00: 13.5 × 1.47 = 19.85 → ამწის ზღვარი (19.7 10 მ-ზე) გადალახულია
         assert fetch._compute_status(9.0, 13.5 * 1.47, 0.5, 10)[0] == "suspended"
 
@@ -798,6 +802,14 @@ class MtaFormatsTest(unittest.TestCase):
             out = fetch.build_output([h], ["x"], [], {})
         c = out["current"]
         assert c["wave_height_raw"] == 1.43 and c["wave_factor"] == 1.4 and c["precip_type"] == "snow"
+
+    def test_east_vessel_vs_crane_split(self):
+        # 11.12 14:00: ნედლი 12.2, E — პორტი გაიხსნა. ×1.3 = 15.9 → 🟢 (ადრე ×1.4 = 17.08 → 🟠)
+        st, _ = fetch._compute_status(9.0, 12.2 * 1.3, 0.5, 10, crane_gust=12.2 * 1.4)
+        assert st == "operational"
+        # ძლიერი აღმოსავლეთის ქარი ამწეს ისევ აჩერებს: 14.3 × 1.4 × 1.09 = 21.8 ≥ 21.5
+        st, _ = fetch._compute_status(10.0, 14.3 * 1.3, 0.5, 10, crane_gust=14.3 * 1.4)
+        assert st == "suspended"
 
 
 if __name__ == "__main__":
