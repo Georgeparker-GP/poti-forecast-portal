@@ -111,8 +111,11 @@ THRESHOLDS = {
     #   ტალღას ~2-ჯერ ანაკლებს (05.12: მოდელი 0.9, რეალური 1.6–2.5 — ნავიგაცია
     #   დაიკეტა; 30.11: მოდელი 1.2, რეალური 1.1–1.8 — ღია). საცდელი რეჟიმი.
     #   მეორე პირობა (MTA-ს ფაქტობრივი ≥1.5) — docs/pending/vessel-risk-mta-wave.md
-    "wave_vessel_warn": 1.20,  # ტალღა → „შესაძლებელია გემების მანევრირების შეზღუდვა“
-    "wave_height":     1.50,  # ტალღა → გემების მანევრირება შეზღუდულია. დაწეულია 2.0-დან
+    # ⚠ 2026-12-11: ზღვრები რეალურ (კალიბრირებულ) ტალღაზეა — იხ. WAVE_CAL_SEA.
+    #   ადრე 1.2 / 1.5 მოდელის ნედლ მნიშვნელობაზე იყო; ×1.4 → 1.7 / 2.1, ანუ
+    #   ზღვიდან მოსულ ტალღაზე სტატუსი იგივე რჩება.
+    "wave_vessel_warn": 1.70,  # ტალღა → „შესაძლებელია გემების მანევრირების შეზღუდვა“
+    "wave_height":     2.10,  # ტალღა → გემების მანევრირება შეზღუდულია. დაწეულია 2.0-დან
                               # განზრახ: ტალღის კონსენსუსი სისტემატურად ანაკლებს.
     # ⚠ 2026-12-07: ტალღა ადრე 1.5 მ-ზე „საოპერაციო შეჩერებას“ რთავდა.
     #   ოპერაციების მიხედვით ტალღა მხოლოდ გემების მანევრირებაზე მოქმედებს —
@@ -176,6 +179,28 @@ GUST_CAL_WEST        = 1.47
 # 10-მეტრიან ქარზე ამწის ზღვარი ≈ 19.7 მ/წმ. ოფიციალური 21.5 უცვლელია —
 # იცვლება მხოლოდ ის, რომ მოდელის 10-მეტრიანი დაქროლვა ამწის სიმაღლეზე გადაითვლება.
 CRANE_HEIGHT_FACTOR  = THRESHOLDS["crane_height_factor"]
+
+# ═══ ტალღის კალიბრაცია (2026-12-11) ═══
+# MTA-ს 99 ფაქტობრივ გაზომვასთან (საათით დამთხვეული) შედარებით მოდელის
+# ტალღის შეცდომა ტალღის მიმართულებაზეა დამოკიდებული:
+#   ზღვიდან (180°→270°→10°), n=79: MTA/მოდელი 1.37; ×1.4 — ყველა სიმაღლეზე
+#     უმჯობესდება (≥1 მ: 0.76 → 0.35 მ), დაბალზე არ აჭარბებს;
+#   ხმელეთის მხრიდან (10°–180°, აღმოსავლეთის ქარი), n=20: MTA/მოდელი ~0.4 —
+#     ქარი ზღვას სანაპიროსთან „აწყნარებს“; საუკეთესო კოეფიციენტი 0.4.
+#     მომხმარებლის გამოცდილებით აღმოსავლეთის ქარზე ნავიგაცია ტალღის გამო
+#     არასდროს შეზღუდულა — მთავარი საფრთხე დაქროლვაა.
+# საერთო შეცდომა: 0.39 მ → 0.25 მ. ნედლი მნიშვნელობა `wave_height_raw`-შია.
+WAVE_CAL_SEA  = 1.4
+WAVE_CAL_LAND = 0.4
+WAVE_SEA_FROM, WAVE_SEA_TO = 180.0, 10.0     # ზღვის სექტორი (საათის ისრით, 0°-ის გავლით)
+
+
+def _wave_factor(direction) -> float:
+    """ტალღის მიმართულება (საიდან მოდის) → კოეფიციენტი. უცნობზე — ზღვის (ფრთხილი)."""
+    if direction is None:
+        return WAVE_CAL_SEA
+    d = float(direction) % 360
+    return WAVE_CAL_SEA if (d >= WAVE_SEA_FROM or d <= WAVE_SEA_TO) else WAVE_CAL_LAND
 
 
 def _calibrate_gust(raw, direction):
@@ -243,7 +268,7 @@ def fetch_open_meteo_marine_daily():
     """7-დღიანი ტალღის მაქს. სიმაღლე."""
     params = {
         "latitude": LOCATION["lat"], "longitude": LOCATION["lon"],
-        "daily": "wave_height_max,wave_period_max",
+        "daily": "wave_height_max,wave_period_max,wave_direction_dominant",
         "forecast_days": DAILY_FORECAST_DAYS,
         "timezone": LOCATION["timezone"],
     }
@@ -539,7 +564,8 @@ def parse_marine_daily(raw, days=DAILY_FORECAST_DAYS):
     d = raw["daily"]
     n = min(days, len(d.get("time", [])))
     return [
-        {"date": d["time"][i], "wave_max": _safe(d.get("wave_height_max", []), i)}
+        {"date": d["time"][i], "wave_max": _safe(d.get("wave_height_max", []), i),
+         "wave_dir": _safe(d.get("wave_direction_dominant", []), i, default=None)}
         for i in range(n)
     ]
 
@@ -548,10 +574,14 @@ def build_daily_summary(daily_atmo, daily_marine):
     """ანაერთებს ატმოსფერულ + ტალღის დღიურ მონაცემებს, სტატუსს ანგარიშობს დღის
     მაქსიმუმებზე დაყრდნობით (ხილვადობის აგრეგატი Open-Meteo-ს daily-ში არ არსებობს,
     ამიტომ ეს განზომილება დღიურ სტატუსში არ ფასდება)."""
-    wave_by_date = {w["date"]: w["wave_max"] for w in daily_marine}
+    wave_by_date = {w["date"]: w for w in daily_marine}
     result = []
     for a in daily_atmo:
-        wave_max = wave_by_date.get(a["date"], 0.0)
+        _wm = wave_by_date.get(a["date"]) or {}
+        wave_max_raw = _wm.get("wave_max", 0.0) or 0.0
+        # იგივე ტალღის კალიბრაცია; მიმართულება — ტალღის, თუ არა — ქარის
+        _wd = _wm.get("wave_dir") if _wm.get("wave_dir") is not None else a.get("wind_dir")
+        wave_max = round(wave_max_raw * _wave_factor(_wd), 2)
         # იგივე კალიბრაცია, რაც საათობრივზე — თორემ კვირის ხედი სხვა ვერდიქტს მისცემდა
         gust, _ = _calibrate_gust(a["gust_max"], a.get("wind_dir"))
         k = (gust / a["gust_max"]) if gust and a["gust_max"] else 1.0
@@ -561,6 +591,7 @@ def build_daily_summary(daily_atmo, daily_marine):
                        "wind_max": _r(wind) if wind is not None else None,
                        "wind_max_raw": a["wind_max"],
                        "gust_max_raw": a["gust_max"], "wave_max": wave_max,
+                       "wave_max_raw": wave_max_raw,
                        "status": status, "alerts": alerts})
     return result
 
@@ -1153,6 +1184,20 @@ def compute_consensus(atmo_best, atmo_gfs, atmo_icon, atmo_ecmwf, marine, stormg
         wave_p = marine[i].get("wave_period", 0) if marine and i < len(marine) else 0
         wave_d = marine[i].get("wave_direction", 0) if marine and i < len(marine) else 0
 
+        # ─── ტალღის კალიბრაცია მიმართულებით (იხ. WAVE_CAL_SEA) ───
+        # მიმართულება: Marine → Stormglass → (შეფასებისას) ქარი.
+        _wdir = marine[i].get("wave_direction") if marine and i < len(marine) else None
+        if _wdir is None and stormglass and i < len(stormglass):
+            _wdir = stormglass[i].get("wave_direction")
+        if _wdir is None:
+            _wdir = wind_direction
+        wave_factor = _wave_factor(_wdir)
+        wave_h_raw  = wave_h
+        # დამრგვალება სტატუსამდე: 1.5 × 1.4 = 2.0999… ზღვარს (2.1) არ უნდა ასცდეს
+        wave_h   = round(wave_h * wave_factor, 2)
+        wave_max = round(wave_max * wave_factor, 2)
+        wave_min = round(wave_min * wave_factor, 2)
+
         # ─── Swell / wind-wave დაშლა ───
         # swell = შორეული სისტემიდან მოსული, გრძელპერიოდიანი ტალღა.
         # ბერთზე ხომალდის ranging-ისთვის პერიოდი უფრო კრიტიკულია, ვიდრე სიმაღლე.
@@ -1214,9 +1259,11 @@ def compute_consensus(atmo_best, atmo_gfs, atmo_icon, atmo_ecmwf, marine, stormg
             "thunderstorm":   _tstorm,
             "vis_estimated": vis_estimated,
             "wave_height": _r(wave_h),
+            "wave_height_raw": _r(wave_h_raw),
+            "wave_factor": wave_factor,
             "wave_estimated": wave_estimated,
             "wave_max": _r(wave_max),
-            "wave_copernicus": _r(_cop_h) if _cop_h else None,
+            "wave_copernicus": _r(_cop_h * wave_factor) if _cop_h else None,
             "wave_min": _r(wave_min),
             "wave_sources": len(_wave_all),
             "gust_estimated": gust_estimated,
@@ -2728,7 +2775,9 @@ def send_shift_handover_telegram(output: dict):
 
         shift_name = (("Morning shift" if is_morning else "Evening shift") if en else shift_label)
         temp_s = f"{max_temp}°C" if max_temp is not None else "--"
-        vis_s  = f"{min_vis} {'km' if en else 'კმ'}" if min_vis is not None else "--"
+        # 10 კმ-ზე მეტი ოპერაციულად არაფერს ნიშნავს (მოდელები 25–50 კმ-ს აჩვენებენ) — „10+“
+        vis_s  = (("10+" if min_vis > 10 else f"{min_vis}") + f" {'km' if en else 'კმ'}"
+                  if min_vis is not None else "--")
 
         if en:
             t = (
@@ -3106,6 +3155,8 @@ def build_output(consensus, sources_used, daily=None, models_now=None):
             "gust_calibration": GUST_CALIBRATION,
             "gust_calibration_east_strong": GUST_CAL_EAST_STRONG,
             "gust_calibration_west": GUST_CAL_WEST,
+            "wave_calibration": {"sea": WAVE_CAL_SEA, "land": WAVE_CAL_LAND,
+                                 "sea_sector": [WAVE_SEA_FROM, WAVE_SEA_TO]},
             # ზღვრები ერთ ადგილას: index.html მათ აქედან კითხულობს, ამიტომ
             # backend-სა და frontend-ს შორის აცდენა აღარ შეიძლება.
             "thresholds":     dict(THRESHOLDS),

@@ -1232,9 +1232,9 @@ table.rc .rp{font-size:9px;color:var(--mu);opacity:.6;margin-top:2px;
           </span>
           <span class="wind-key" id="key-wave">
             <i style="background:#7cc4ff;border-radius:50%"></i>&lt;0.5
-            <i style="background:#4aa3ff;border-radius:50%"></i>0.5–1
-            <i style="background:#f0c24f;border-radius:50%"></i>1–1.5
-            <i style="background:#f08a3c;border-radius:50%"></i>≥1.5 <span style="opacity:.7">მ</span>
+            <i style="background:#4aa3ff;border-radius:50%"></i>0.5–1.7
+            <i style="background:#f0c24f;border-radius:50%"></i>1.7–2.1
+            <i style="background:#f08a3c;border-radius:50%"></i>≥2.1 <span style="opacity:.7">მ</span>
           </span>
         </div>
         <div id="rain-ctrl" style="display:flex;align-items:center;gap:10px;">
@@ -1311,8 +1311,9 @@ const THR = {
   // სისტემატურად ანაკლებს (26 ივლ: 1.09 მ vs რეალური 1.55–2.50 მ).
   // 2026-12-07: ტალღა მხოლოდ გემების მანევრირებაზე მოქმედებს — ამწეებს არ აჩერებს
   // (ადრე 1.5 მ „საოპერაციო შეჩერებას“ რთავდა).
-  wave:       1.50,  // ტალღა → გემების მანევრირება შეზღუდულია
-  waveWarn:   1.20,  // ყვითელი ზონა → „შესაძლებელია გემების მანევრირების შეზღუდვა“ (2026-12-08, საცდელი)
+  // 2026-12-11: ზღვრები რეალურ (კალიბრირებულ) ტალღაზეა — ადრე 1.5 / 1.2 მოდელის ნედლზე (×1.4).
+  wave:       2.10,  // ტალღა → გემების მანევრირება შეზღუდულია
+  waveWarn:   1.70,  // ყვითელი ზონა → „შესაძლებელია გემების მანევრირების შეზღუდვა“
   // ნისლი — ᲝᲠᲘ ᲖᲦᲕᲐᲠᲘ (fetch.py-ის იდენტური).
   // გემები უფრო ადრე იზღუდება: ნავიგაციაა, მანძილები დიდია.
   // ამწე უფრო ინტენსიურ ნისლს უძლებს — ფაქტობრივად მაშინ ჩერდება,
@@ -1329,6 +1330,22 @@ const THR_KEYS = {
   wind_vessel: 'vessel', wind_suspended: 'suspended', crane_height_factor: 'craneHeight',
   wave_height: 'wave', wave_vessel_warn: 'waveWarn', vis_vessel: 'visVessel', vis_cranes: 'visCranes',
 };
+// ტალღის კალიბრაცია მიმართულებით (fetch.py-ის იდენტური; meta.wave_calibration-იდან ახლდება).
+// ზღვიდან (180°→270°→10°) ×1.4, ხმელეთის მხრიდან (აღმოსავლეთის ქარის ტალღა) ×0.4.
+const WAVE_CAL = {sea: 1.4, land: 0.4, from: 180, to: 10};
+function waveFactor(dir){
+  if (dir == null) return WAVE_CAL.sea;
+  const d = ((Number(dir) % 360) + 360) % 360;
+  return (d >= WAVE_CAL.from || d <= WAVE_CAL.to) ? WAVE_CAL.sea : WAVE_CAL.land;
+}
+function applyWaveCal(w){
+  if (!w || typeof w !== 'object') return;
+  if (Number(w.sea) > 0)  WAVE_CAL.sea  = Number(w.sea);
+  if (Number(w.land) > 0) WAVE_CAL.land = Number(w.land);
+  if (Array.isArray(w.sea_sector) && w.sea_sector.length === 2) {
+    WAVE_CAL.from = Number(w.sea_sector[0]); WAVE_CAL.to = Number(w.sea_sector[1]);
+  }
+}
 function applyThresholds(t) {
   if (!t || typeof t !== 'object') return;
   for (const [src, dst] of Object.entries(THR_KEYS)) {
@@ -1374,6 +1391,16 @@ function beaufort(ms){
   return scale[scale.length-1];
 }
 function fmt(v,n=2){ return v!=null ? Number(v).toFixed(n) : '--'; }
+// ხილვადობა: 10 კმ-ზე მეტი ოპერაციულად არაფერს ნიშნავს (მოდელები 25–50 კმ-ს
+// აჩვენებდნენ, MTA-ს მაქსიმუმი 10 მილია) — „10+“. ნედლი მნიშვნელობა data.json-შია.
+const VIS_CAP = 10;
+function fmtVis(v){ return v==null ? '--' : Number(v) > VIS_CAP ? '10+' : fmt(v); }
+// დაქროლვა ცხრილებში 10 მ-ზეა; ამწის ზღვარი 25 მ-ზე — მინიშნებაში ამწის სიმაღლის მნიშვნელობა
+function craneTitle(g){
+  if (g == null) return '';
+  const v = (Number(g) * THR.craneHeight).toFixed(1);
+  return currentLang==='eng' ? `at crane height ≈${v} m/s (limit 21.5)` : `ამწეზე ≈${v} მ/წმ (ზღვარი 21.5)`;
+}
 
 let allForecast = [];
 let showHours   = 24;
@@ -1515,6 +1542,7 @@ async function loadData() {
 
   // recompute status with new thresholds
   applyThresholds(d.meta && d.meta.thresholds);
+  applyWaveCal(d.meta && d.meta.wave_calibration);
   if (d.forecast) d.forecast.forEach(h => { h.status = computeStatus(h); });
   render(d);
 
@@ -1717,7 +1745,7 @@ function render(d) {
   } else {
     vesselLevel = 'ok';
     vesselText  = isEng ? 'Vessel Manoeuvring — Permitted' : 'გემების მანევრირება — ნებადართული';
-    vesselSub   = isEng ? 'Limit: wind ≥17 m/s · wave ≥1.5 m' : 'ზღვარი: ქარი ≥17 მ/წმ · ტალღა ≥1.5 მ';
+    vesselSub   = isEng ? `Limit: wind ≥17 m/s · wave ≥${THR.wave} m` : `ზღვარი: ქარი ≥17 მ/წმ · ტალღა ≥${THR.wave} მ`;
   }
 
   setOps('ops-vessel', vesselLevel, vesselText);
@@ -1750,8 +1778,15 @@ function render(d) {
   // ეს ვიზუალურად უნდა განსხვავდებოდეს გაზომილისგან.
   const wvEst = !!c.wave_estimated;
   setCard('card-wave','c-wave', c.wave_height,
-    wv>=THR.wave?'alert': wv>=1.2?'warn':'ok');
-  setBar('bar-wave', wv/3, wv>=THR.wave?'or': wv>=1.2?'yw':'gn');
+    wv>=THR.wave?'alert': wv>=THR.waveWarn?'warn':'ok');
+  setBar('bar-wave', wv/4, wv>=THR.wave?'or': wv>=THR.waveWarn?'yw':'gn');
+  // კალიბრაცია გამჭვირვალედ: კოეფიციენტი და მოდელის ნედლი მნიშვნელობა
+  const cwv = document.getElementById('c-wave');
+  if (cwv) cwv.title = (c.wave_height_raw != null && c.wave_factor)
+    ? (currentLang==='eng'
+        ? `Calibrated ×${c.wave_factor} (${c.wave_factor >= 1 ? 'wave from sea' : 'wave from land side'}) · model ${fmt(c.wave_height_raw)} m`
+        : `კალიბრირებული ×${c.wave_factor} (${c.wave_factor >= 1 ? 'ტალღა ზღვიდან' : 'ტალღა ხმელეთის მხრიდან'}) · მოდელი ${fmt(c.wave_height_raw)} მ`)
+    : '';
   const wvCard = document.getElementById('card-wave');
   if (wvCard) wvCard.classList.toggle('estimated', wvEst);
   renderWaveSplit(c);
@@ -1761,6 +1796,7 @@ function render(d) {
   const VIS_WARN = 1.0;
   setCard('card-vis','c-vis', c.visibility_km,
     vis<=THR.visCranes?'danger': vis<=THR.visVessel?'alert': vis<=VIS_WARN?'warn':'ok');
+  { const cv = document.getElementById('c-vis'); if (cv) cv.textContent = fmtVis(c.visibility_km); }
   setBar('bar-vis', Math.min(vis/15,1),
     vis<=THR.visCranes?'rd': vis<=THR.visVessel?'or': vis<=VIS_WARN?'yw':'gn');
 
@@ -1986,7 +2022,7 @@ function render(d) {
       // ერთი შეხედვით ხედავს, რომელი საათი უახლოვდება ლიმიტს.
       const wLvl = v => v >= THR.suspWind ? 'v-crit'
                       : v >= THR.vessel    ? 'v-alert' : 'v-ok';
-      const vLvl = v => v >= THR.wave ? 'v-alert' : v >= THR.wave*0.7 ? 'v-warn' : 'v-ok';
+      const vLvl = v => v >= THR.wave ? 'v-alert' : v >= THR.waveWarn ? 'v-warn' : 'v-ok';
       const rLvl = v => v >= 5 ? 'v-alert' : v >= 2 ? 'v-warn' : 'v-ok';
       const ENG = currentLang==='eng';
 
@@ -2054,7 +2090,7 @@ function render(d) {
         return `<tr>
           <td class="rc-t">${t}</td>
           <td class="rc-n"><b class="${wLvl(ws)}">${fmt(ws,1)}</b></td>
-          <td class="rc-n"><b class="${wLvl(wg)}">${fmt(wg,1)}</b></td>
+          <td class="rc-n" title="${craneTitle(wg)}"><b class="${wLvl(wg)}">${fmt(wg,1)}</b></td>
           <td class="rc-d">${dirCell}</td>
           <td class="rc-n"><b>${tp!=null?fmt(tp,1):'--'}</b><span class="ru">°</span></td>
           <td class="rc-r"><b class="${rCls}">${rTxt}</b>${agr}</td>
@@ -2076,7 +2112,7 @@ function render(d) {
   const sp = fcFuture.slice(0, 13);
   renderSpark('sp-wind', sp.map(h=>h.wind_gusts), THR.vessel, 'var(--bl)');
   renderSpark('sp-wave', sp.map(h=>h.wave_height), THR.wave,  'var(--tl)');
-  renderSpark('sp-vis',  sp.map(h=>h.visibility_km), THR.visVessel, 'var(--sb)');
+  renderSpark('sp-vis',  sp.map(h=>h.visibility_km!=null ? Math.min(h.visibility_km, VIS_CAP) : null), THR.visVessel, 'var(--sb)');
   renderSpark('sp-rain', sp.map(h=>h.precipitation), null,    'var(--ac)');
   renderSpark('sp-temp', sp.map(h=>h.air_temp), null,         'var(--or)');
 
@@ -2125,7 +2161,7 @@ function buildTable(fc) {
     const w   = h.wind_speed||0, g=h.wind_gusts||0;
     const mw  = Math.max(w,g);
     const wc  = mw>=THR.suspWind?'t-rd': mw>=THR.vessel?'t-or':'t-gn';
-    const vc  = (h.wave_height||0)>=THR.wave?'t-or': (h.wave_height||0)>=1.2?'t-yw':'t-gn';
+    const vc  = (h.wave_height||0)>=THR.wave?'t-or': (h.wave_height||0)>=THR.waveWarn?'t-yw':'t-gn';
     const _v = h.visibility_km!=null ? h.visibility_km : 99;
     const visc= _v<=THR.visCranes?'t-rd': _v<=THR.visVessel?'t-or': _v<=1?'t-yw':'t-mu';
     // წნევა: დაბალი = ციკლონი = რისკი (წითელი), მაღალი = მდგრადი (ლურჯი)
@@ -2138,11 +2174,11 @@ function buildTable(fc) {
       <td class="t-time">${h.time.slice(0,16).replace('T',' ')}${i===0?' ▶':''}</td>
       <td class="t-num ${tc}">${temp}</td>
       <td class="t-num ${wc}">${fmt(h.wind_speed)}</td>
-      <td class="t-num ${mw>=THR.suspWind?'t-rd': mw>=THR.vessel?'t-or':''}">${fmt(h.wind_gusts)}</td>
+      <td class="t-num ${mw>=THR.suspWind?'t-rd': mw>=THR.vessel?'t-or':''}" title="${craneTitle(h.wind_gusts)}">${fmt(h.wind_gusts)}</td>
       <td class="t-num t-mu">${dir}</td>
       <td class="t-num ${vc}">${fmt(h.wave_height)}</td>
       <td class="t-num ${(h.precipitation||0)>=2?'t-yw':'t-mu'}">${(h.precipitation||0)>=0.1&&h.precip_type&&h.precip_type!=='rain'?(h.precip_type==='snow'?'❄️ ':'🌨️ '):''}${fmt(h.precipitation)}</td>
-      <td class="t-num ${visc}">${fmt(h.visibility_km)}</td>
+      <td class="t-num ${visc}">${fmtVis(h.visibility_km)}</td>
       <td class="t-num ${pc}">${h.pressure!=null?fmt(h.pressure,1):'--'}</td>
       <td>${(currentLang==='eng'?PILL_ENG:PILL)[st]||''}</td>
     </tr>`;
@@ -2197,7 +2233,7 @@ function renderWeekMini(daily){
     const dt   = new Date(d.date+'T00:00');
     const mw   = Math.max(d.wind_max||0, d.gust_max||0);
     const wCol = mw>=THR.suspWind?'var(--rd)': mw>=THR.vessel?'var(--or)':'var(--gn)';
-    const vCol = (d.wave_max||0)>=THR.wave?'var(--or)': (d.wave_max||0)>=1.2?'var(--yw)':'var(--tl)';
+    const vCol = (d.wave_max||0)>=THR.wave?'var(--or)': (d.wave_max||0)>=THR.waveWarn?'var(--yw)':'var(--tl)';
     const rn   = d.precip_sum||0;
     const rCol = rn>=25?'var(--rd)': rn>=10?'var(--or)': rn>=1?'var(--bl)':'var(--mu)';
     const pill = (ENG?PILL_ENG:PILL)[d.status||'operational']||'';
@@ -2209,7 +2245,7 @@ function renderWeekMini(daily){
       <td class="wk-day">${WD[dt.getDay()]} ${d.date.slice(5).replace('-','.').replace(/^0/,'')}</td>
       <td class="wk-ico">${weekEmoji(d)}</td>
       <td class="wk-n"><b style="color:${wCol}">${fmt(d.wind_max,1)}</b>${bar(d.wind_max||0, 25, wCol)}</td>
-      <td class="wk-n"><b style="color:${wCol}">${fmt(d.gust_max,1)}</b></td>
+      <td class="wk-n" title="${craneTitle(d.gust_max)}"><b style="color:${wCol}">${fmt(d.gust_max,1)}</b></td>
       <td class="wk-n wk-dir" title="${d.wind_dir!=null?Math.round(d.wind_dir)+'°':''}">${dir}</td>
       <td class="wk-n"><b style="color:${vCol}">${fmt(d.wave_max)}</b>${bar(d.wave_max||0, 3, vCol)}</td>
       <td class="wk-n"><b style="color:${rCol}">${fmt(rn,1)}</b></td>
@@ -2241,7 +2277,7 @@ function buildWeekTable(daily) {
     const nc  = i===0?'row-now':'';
     const mw  = Math.max(d.wind_max||0, d.gust_max||0);
     const wc  = mw>=THR.suspWind?'t-rd': mw>=THR.vessel?'t-or':'t-gn';
-    const vc  = (d.wave_max||0)>=THR.wave?'t-or': (d.wave_max||0)>=1.2?'t-yw':'t-gn';
+    const vc  = (d.wave_max||0)>=THR.wave?'t-or': (d.wave_max||0)>=THR.waveWarn?'t-yw':'t-gn';
     const dir = d.wind_dir!=null ? `${Math.round(d.wind_dir)}° ${toCompass(d.wind_dir)}` : '--';
     const tmax = d.temp_max!=null ? fmt(d.temp_max,1) : '--';
     const tmin = d.temp_min!=null ? fmt(d.temp_min,1) : '--';
@@ -2266,7 +2302,7 @@ const HOURLY_THEAD_GEO = `<tr>
             <th>დრო</th>
             <th>ტემპ. °C</th>
             <th>ქარი მ/წმ</th>
-            <th>დაქროლვა</th>
+            <th title="10 მ სიმაღლეზე; ამწის ზღვარი 21.5 მ/წმ ≈ 19.7 10 მ-ზე">დაქროლვა (10 მ)</th>
             <th>მიმართ.</th>
             <th>ტალღა მ</th>
             <th>წვიმა</th>
@@ -2291,7 +2327,7 @@ const HOURLY_THEAD_ENG = `<tr>
             <th>Time</th>
             <th>Temp. °C</th>
             <th>Wind m/s</th>
-            <th>Gusts</th>
+            <th title="at 10 m; crane limit 21.5 m/s ≈ 19.7 at 10 m">Gusts (10 m)</th>
             <th>Dir.</th>
             <th>Wave m</th>
             <th>Rain</th>
@@ -2594,14 +2630,14 @@ function shareToTelegram(){
 🌊 Wave: ${fmt(c.wave_height)} m
 🌡 Air: ${c.air_temp!=null?fmt(c.air_temp,1):'--'}°C
 ${c.precip_type==='snow'?'❄️':c.precip_type==='mixed'?'🌨':'🌧'} Precipitation: ${fmt(c.precipitation)} mm/h${c.precip_type==='snow'?' (snow)':c.precip_type==='mixed'?' (rain & snow)':''}
-👁 Visibility: ${fmt(c.visibility_km)} km`
+👁 Visibility: ${fmtVis(c.visibility_km)} km`
     : `⚓ ფოთის პორტი — ამინდის ვითარება
 🕐 ${m.last_update || '--'}
 💨 ქარი: ${fmt(c.wind_speed)} მ/წმ | დაქროლვა: ${fmt(c.wind_gusts)} მ/წმ
 🌊 ტალღა: ${fmt(c.wave_height)} მ
 🌡 ჰაერი: ${c.air_temp!=null?fmt(c.air_temp,1):'--'}°C
 ${c.precip_type==='snow'?'❄️':c.precip_type==='mixed'?'🌨':'🌧'} ნალექი: ${fmt(c.precipitation)} მმ/სთ${c.precip_type==='snow'?' (თოვლი)':c.precip_type==='mixed'?' (წვიმა და თოვლი)':''}
-👁 ხილვადობა: ${fmt(c.visibility_km)} კმ`);
+👁 ხილვადობა: ${fmtVis(c.visibility_km)} კმ`);
   const pageUrl = window.location.href.split('?')[0];
   const shareUrl = 'https://t.me/share/url?url=' + encodeURIComponent(pageUrl) + '&text=' + encodeURIComponent(text);
   window.open(shareUrl, '_blank');
@@ -3105,12 +3141,12 @@ loadData();
     return waveData;
   }
 
-  // ფერი — პორტალის ტალღის ზღვრით (THR.wave = 1.5 მ → გემების შეზღუდვა)
+  // ფერი — პორტალის ტალღის ზღვრებით (კალიბრირებულ ტალღაზე: ყვითელი 1.7, გემები 2.1)
   function waveColor(h){
     return h >= THR.wave     ? '#f08a3c'
-         : h >= 1.0      ? '#f0c24f'
-         : h >= 0.5      ? '#4aa3ff'
-         :                 '#7cc4ff';
+         : h >= THR.waveWarn ? '#f0c24f'
+         : h >= 0.5          ? '#4aa3ff'
+         :                     '#7cc4ff';
   }
 
   // წრე სიმაღლით შიგნით + მიმართულების ისრისპირი გარეთ.
@@ -3139,9 +3175,11 @@ loadData();
         if (waveMarkers[k]) { windLayer.removeLayer(waveMarkers[k]); waveMarkers[k] = null; }
         return;
       }
-      const icon = waveIcon(v, d);
-      const tip  = ENG ? `Wave ${v.toFixed(2)} m · ${per!=null?per.toFixed(1):'--'} s · from ${toCompass(d)}`
-                       : `ტალღა ${v.toFixed(2)} მ · ${per!=null?per.toFixed(1):'--'} წმ · ${toCompass(d)}-დან`;
+      // 2026-12-11: იგივე კალიბრაცია, რაც პორტალის ბარათზე (მიმართულებით)
+      const vc   = v * waveFactor(d);
+      const icon = waveIcon(vc, d);
+      const tip  = ENG ? `Wave ${vc.toFixed(2)} m (model ${v.toFixed(2)}) · ${per!=null?per.toFixed(1):'--'} s · from ${toCompass(d)}`
+                       : `ტალღა ${vc.toFixed(2)} მ (მოდელი ${v.toFixed(2)}) · ${per!=null?per.toFixed(1):'--'} წმ · ${toCompass(d)}-დან`;
       if (waveMarkers[k]) {
         waveMarkers[k].setIcon(icon); waveMarkers[k].setTooltipContent(tip);
       } else {

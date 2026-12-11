@@ -35,7 +35,9 @@ class ComputeStatusTest(unittest.TestCase):
         self.assertEqual(fetch._compute_status(5, T["wind_suspended"], 0.2, 10)[0], "suspended")
         # ტალღა მხოლოდ გემების მანევრირებას ზღუდავს, ამწეებს არ აჩერებს (2026-12-07)
         self.assertEqual(fetch._compute_status(1, 2, T["wave_height"], 10)[0], "vessel")
-        self.assertEqual(fetch._compute_status(1, 2, 1.95, 10)[0], "vessel")
+        # 2026-12-11: ზღვარი რეალურ (კალიბრირებულ) ტალღაზეა: 2.1 მ (ნედლი 1.5 × 1.4)
+        self.assertEqual(fetch._compute_status(1, 2, 1.95, 10)[0], "operational")
+        self.assertEqual(fetch._compute_status(1, 2, 2.2, 10)[0], "vessel")
         self.assertEqual(fetch._compute_status(1, 2, 4.0, 10)[0], "vessel")
         self.assertEqual(fetch._compute_status(1, 25.0, 4.0, 10)[0], "suspended")   # ქარი — კი
 
@@ -453,7 +455,9 @@ class GustCalibrationTest(unittest.TestCase):
         src = _hours(1, wind_speed=12.0, wind_gusts=16.0, wind_direction=270.0,
                      precipitation=0.0, visibility_km=10.0)
         h = fetch.compute_consensus(src, None, None, None, None, None, None, None)[0]
-        self.assertEqual(h["wave_height"], round(fetch._estimate_wave_from_wind(12.0, 270.0), 2))
+        # შეფასება ნედლ ქარზე, შემდეგ ტალღის კალიბრაცია (დასავლეთი — ზღვიდან ×1.4)
+        self.assertEqual(h["wave_height_raw"], round(fetch._estimate_wave_from_wind(12.0, 270.0), 2))
+        self.assertEqual(h["wave_height"], round(fetch._estimate_wave_from_wind(12.0, 270.0) * 1.4, 2))
 
 
 class ForecastValidityFallbackTest(unittest.TestCase):
@@ -753,6 +757,28 @@ class MtaFormatsTest(unittest.TestCase):
              mock.patch.object(fetch, "_send_telegram_text", lambda t, label=None: sent.append(t) or True):
             fetch.send_digest_telegram(out)
         assert sent and "⚠️ შესაძლებელია გემების მანევრირების შეზღუდვა\n" in sent[0]
+
+    def test_wave_calibration_by_direction(self):
+        assert fetch._wave_factor(270) == 1.4 and fetch._wave_factor(5) == 1.4 and fetch._wave_factor(180) == 1.4
+        assert fetch._wave_factor(80) == 0.4 and fetch._wave_factor(11) == 0.4 and fetch._wave_factor(None) == 1.4
+        def hour(wave, wdir, wind_dir=180.0):
+            src = _hours(1, wind_speed=4.0, wind_gusts=8.0, wind_direction=wind_dir,
+                         precipitation=0.0, visibility_km=10.0)
+            sea = _hours(1, wave_height=wave, wave_period=5.0, wave_direction=wdir)
+            return fetch.compute_consensus(src, None, None, None, sea, None, None, None)[0]
+        h = hour(1.5, 275.0)                     # ზღვიდან: 1.5 → 2.1 → გემები (როგორც ადრე)
+        assert h["wave_height"] == 2.1 and h["wave_height_raw"] == 1.5 and h["status"] == "vessel"
+        h = hour(1.25, 275.0)                    # ზღვიდან: 1.25 → 1.75 — ყვითელი ზონა
+        assert h["wave_height"] == 1.75 and h["status"] == "operational" and h["vessel_risk"]
+        h = hour(0.7, 80.0, wind_dir=80.0)       # ხმელეთის მხრიდან: 0.7 → 0.28
+        assert h["wave_height"] == 0.28 and h["wave_factor"] == 0.4 and not h["vessel_risk"]
+
+    def test_daily_wave_calibrated(self):
+        day = [{"date": "2026-12-10", "wind_max": 8.0, "gust_max": 12.0, "wind_dir": 260.0}]
+        r = fetch.build_daily_summary(day, [{"date": "2026-12-10", "wave_max": 2.0, "wave_dir": 270.0}])[0]
+        assert r["wave_max"] == 2.8 and r["wave_max_raw"] == 2.0 and r["status"] == "vessel"
+        r = fetch.build_daily_summary(day, [{"date": "2026-12-10", "wave_max": 1.0, "wave_dir": 90.0}])[0]
+        assert r["wave_max"] == 0.4
 
 
 if __name__ == "__main__":
