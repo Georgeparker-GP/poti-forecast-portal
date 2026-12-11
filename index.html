@@ -593,6 +593,17 @@ table.rc b.v-crit {color:var(--txt-danger);font-weight:700;font-size:15px;}
 .ctip .ct-bar b{position:absolute;top:-3px;bottom:-3px;width:2px;border-radius:1px;background:var(--tx);opacity:.75;}
 .ctip .ct-foot{display:flex;justify-content:space-between;gap:10px;font-size:10.5px;color:var(--sb);}
 .ctip .ct-foot span:last-child{color:var(--ct-col);font-weight:600;}
+/* კონსენსუსის ნდობის მინიშნება (2026-12-11) */
+[data-conf]{cursor:help;}
+.ctip.wide{max-width:300px;}
+.ctip .ct-title{font-weight:700;font-size:13px;color:var(--ct-col);}
+.ctip .ct-txt{margin-top:6px;line-height:1.45;color:var(--tx);}
+.ctip .ct-zones{position:relative;display:flex;height:6px;border-radius:3px;overflow:visible;margin:12px 0 5px;}
+.ctip .ct-zones i{display:block;height:100%;}
+.ctip .ct-zones i:first-child{border-radius:3px 0 0 3px;} .ctip .ct-zones i:nth-child(3){border-radius:0 3px 3px 0;}
+.ctip .ct-zones b{position:absolute;top:-4px;width:3px;height:14px;border-radius:2px;background:var(--tx);box-shadow:0 0 0 2px var(--bg2);}
+.ctip .ct-scale{display:flex;justify-content:space-between;font-size:10px;color:var(--mu);font-family:'JetBrains Mono',monospace;}
+.ctip .ct-note{margin-top:8px;font-size:10.5px;color:var(--sb);line-height:1.4;}
 /* ვიწრო ეკრანზე ტემპერატურა ქრება: მთელ დღეს თითქმის უცვლელია
    და ყველაზე ნაკლებ ინფორმაციას ატარებს. ქარი, ტალღა და ნალექი
    რჩება — ესენი განსაზღვრავს სტატუსს. */
@@ -1488,6 +1499,33 @@ const CRANE_SVG = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" s
       + `<div class="ct-bar"><i style="width:${pct.toFixed(0)}%"></i><b style="left:${mark.toFixed(0)}%"></b></div>`
       + `<div class="ct-foot"><span>${ENG ? 'limit' : 'ზღვარი'} ${lim} · 10 ${ENG ? 'm' : 'მ'}: ${g.toFixed(1)}</span><span>${state}</span></div>`;
   }
+  // კონსენსუსის ნდობა: რას ნიშნავს და სად ვართ σ-ის შკალაზე
+  function renderConf(ds){
+    const ENG = currentLang === 'eng';
+    const conf = ds.conf, sig = Number(ds.sigma), n = Number(ds.n) || 0;
+    const st = CONF_STYLE[conf] || CONF_STYLE.unknown;
+    const lbl = (ENG ? CONF_LABEL_ENG : CONF_LABEL_GEO)[conf] || st.label;
+    const t = el(); t.classList.add('wide');
+    t.style.setProperty('--ct-col', st.color);
+    const MAX = 4.5, pos = Number.isFinite(sig) ? Math.min(sig / MAX, 1) * 100 : null;
+    const w1 = 1.5 / MAX * 100, w2 = 1.5 / MAX * 100, w3 = 100 - w1 - w2;
+    const txt = ENG
+      ? 'How closely the wind models agree for the current hour — the spread (σ) of wind speed between sources. The smaller σ, the more the forecast can be trusted.'
+      : 'რამდენად თანხმდებიან ქარის მოდელები მიმდინარე საათზე — ქარის სიჩქარის გაფანტვა (σ) წყაროებს შორის. რაც ნაკლებია σ, მით უფრო სანდოა პროგნოზი.';
+    const note = ENG
+      ? 'High confidence means the models agree, not that they are right — all of them can be wrong together.'
+      : 'მაღალი ნდობა თანხმობას ნიშნავს და არა სიზუსტეს — მოდელები შეიძლება ერთად ცდებოდნენ.';
+    t.innerHTML =
+      `<div class="ct-title">${st.emoji} ${ENG ? 'Consensus' : 'კონსენსუსი'}: ${lbl}</div>`
+      + `<div class="ct-txt">${txt}</div>`
+      + (conf === 'unknown'
+          ? `<div class="ct-note">${ENG ? 'Fewer than two wind sources — agreement cannot be measured.' : 'ქარის ორზე ნაკლები წყარო — თანხმობის შეფასება შეუძლებელია.'}</div>`
+          : `<div class="ct-zones"><i style="width:${w1}%;background:var(--gn)"></i><i style="width:${w2}%;background:var(--yw)"></i>`
+            + `<i style="width:${w3}%;background:var(--rd)"></i>${pos != null ? `<b style="left:calc(${pos.toFixed(0)}% - 1px)"></b>` : ''}</div>`
+            + `<div class="ct-scale"><span>0</span><span>1.5</span><span>3</span><span>σ, ${ENG ? 'm/s' : 'მ/წმ'}</span></div>`
+            + `<div class="ct-foot" style="margin-top:8px"><span>${ENG ? 'now' : 'ახლა'}: σ = ${Number.isFinite(sig) ? sig.toFixed(1) : '?'} ${ENG ? 'm/s' : 'მ/წმ'} · ${n} ${ENG ? 'sources' : 'წყარო'}</span><span>${lbl}</span></div>`)
+      + `<div class="ct-note">${note}</div>`;
+  }
   function place(x, y){
     const t = el(), r = t.getBoundingClientRect(), pad = 12;
     let left = x + 14, top = y + 16;
@@ -1497,19 +1535,24 @@ const CRANE_SVG = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" s
     t.style.top  = Math.max(pad, top) + 'px';
   }
   function show(node, x, y){
-    const g = Number(node.dataset.crane);
-    if (!Number.isFinite(g)) return;
-    cur = node; render(g); place(x, y); el().classList.add('on');
+    if (node.dataset.conf) {
+      cur = node; renderConf(node.dataset);
+    } else {
+      const g = Number(node.dataset.crane);
+      if (!Number.isFinite(g)) return;
+      cur = node; el().classList.remove('wide'); render(g);
+    }
+    place(x, y); el().classList.add('on');
   }
   function hide(){ cur = null; if (tip) tip.classList.remove('on'); }
   document.addEventListener('mouseover', e => {
-    const n = e.target.closest && e.target.closest('[data-crane]');
+    const n = e.target.closest && e.target.closest('[data-crane],[data-conf]');
     if (n && n !== cur) show(n, e.clientX, e.clientY); else if (!n && cur) hide();
   });
   document.addEventListener('mousemove', e => { if (cur) place(e.clientX, e.clientY); });
   // ტელეფონი: შეხებით ჩნდება, შემდეგი შეხებით ქრება
   document.addEventListener('click', e => {
-    const n = e.target.closest && e.target.closest('[data-crane]');
+    const n = e.target.closest && e.target.closest('[data-crane],[data-conf]');
     if (n) { const b = n.getBoundingClientRect(); show(n, b.left + b.width / 2, b.bottom); }
     else hide();
   });
@@ -2580,6 +2623,11 @@ function renderConfidence(c){
   const spread = c.wind_spread!=null ? Number(c.wind_spread).toFixed(1) : '?';
   const nSrc = c.source_count || 0;
 
+  // მინიშნებისთვის (კურსორი / შეხება) — იხ. renderConf
+  for (const id of ['c-confidence', 'hdr-confidence']) {
+    const n = document.getElementById(id);
+    if (n) { n.dataset.conf = conf; n.dataset.sigma = c.wind_spread != null ? c.wind_spread : ''; n.dataset.n = nSrc; }
+  }
   const cardEl = document.getElementById('c-confidence');
   if(cardEl){
     const confLabel = (currentLang==='eng' ? CONF_LABEL_ENG : CONF_LABEL_GEO)[conf] || st.label;
