@@ -487,6 +487,9 @@ def _compare_to_portal(parsed: dict, portal: dict) -> dict:
     if mta_wave is not None and p_wave is not None:
         cmp["wave_mta"]    = mta_wave
         cmp["wave_portal"] = p_wave
+        # 2026-12-11-დან wave_height კალიბრირებულია (მიმართულებით) — ნედლიც ვინახავთ
+        if portal.get("wave_height_raw") is not None:
+            cmp["wave_portal_raw"] = portal["wave_height_raw"]
         cmp["wave_delta"]  = round(mta_wave - p_wave, 2)
 
     # ── მიმართულება (წრფივი) ──
