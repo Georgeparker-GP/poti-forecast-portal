@@ -1581,6 +1581,51 @@ def _forecast_until_from_name(fname):
     return start + timedelta(hours=hours)
 
 
+def _bi_text(raw):
+    """MTA-ს ორენოვანი უჯრა ("უმნიშვნელო\nნალექი\nNo significant\nprecipitation") → (ქართ., ინგლ.)."""
+    t = " ".join(str(raw or "").split())
+    if not t:
+        return None, None
+    m = re.search(r"[A-Za-z]{2,}", t)
+    geo, eng = (t[:m.start()].strip(" .,;"), t[m.start():].strip(" .,;")) if m else (t, t)
+    # PDF-ის ამოკითხვის არტეფაქტი: სიტყვა შუაზე იხლიჩება ("significa nt")
+    eng = re.sub(r"\b(significa) (nt)\b", r"\1\2", eng or "", flags=re.I) or None
+    return (geo or eng or None), (eng or geo or None)
+
+
+def _cm_to_m_text(raw):
+    """"130-250/80-180" (სმ) → "1.3–2.5 / 0.8–1.8" (მ)."""
+    out = []
+    for part in str(raw or "").split("/"):
+        nums = [int(x) for x in re.findall(r"\d+", part)]
+        if nums:
+            out.append("–".join(f"{n / 100:g}" for n in (nums[:2] if len(nums) > 1 else nums)))
+    return " / ".join(out) or None
+
+
+def _forecast_periods(poti):
+    """MTA-ს პროგნოზის სრული ცხრილი ბანერის ბარათისთვის (2026-12-11)."""
+    out = {}
+    for period in ("day", "night"):
+        blk = poti.get(period) or {}
+        if not blk:
+            continue
+        gst = blk.get("gust")
+        precip, precip_en = _bi_text(blk.get("precip"))
+        cloud, cloud_en = _bi_text(blk.get("cloud"))
+        _d = lambda x: re.sub(r"\s*-\s*", "–", " ".join(str(x or "").split())) or None   # 10-15 → 10–15
+        out[period] = {
+            "wind":      _d(blk.get("wind_speed")),
+            "gust":      [float(gst[0]), float(gst[-1])] if isinstance(gst, (list, tuple)) and gst else None,
+            "wave_m":    _cm_to_m_text(blk.get("wave_cm")),
+            "sea_state": _d(blk.get("sea_state")),
+            "vis_miles": _d(blk.get("vis_miles")),
+            "precip": precip, "precip_eng": precip_en,
+            "cloud": cloud, "cloud_eng": cloud_en,
+        }
+    return out
+
+
 def _forecast_advisory():
     """MTA-ს სინოპტიკოსის შენიშვნა — მოქმედი ფანჯრით.
 
@@ -1667,11 +1712,15 @@ def _forecast_advisory():
 
             notes, notes_eng = _merge_period_notes(per_geo, per_eng)
 
+            # 2026-12-11: ბანერი მოკლდება (დაქროლვა დღე/ღამე + ვადა), სრული
+            #   ცხრილი კი დაჭერისას ბარათში ჩანს — `periods`.
             return {
                 "notes": notes,
                 "notes_eng": notes_eng,
                 "bulletin": e.get("bulletin_no"),
+                "valid": e.get("valid"),
                 "valid_until": until.strftime("%Y-%m-%d %H:%M"),
+                "periods": _forecast_periods(poti),
                 "source": "MTA",
             }
         return None
@@ -1836,6 +1885,11 @@ def load_mta_advisory():
     if not storm:
         return fc
     if fc:
+        # ბანერზე მხოლოდ საშტორმოს საკუთარი შენიშვნები ჩანს (n_storm_notes),
+        # პროგნოზი — დაჭერისას ბარათში (`forecast`). notes გაერთიანებული
+        # რჩება: Telegram-ის ჭექა-ქუხილის შემოწმება მათ კითხულობს.
+        storm["n_storm_notes"] = len(storm["notes"])
+        storm["forecast"] = fc
         storm["notes"] = storm["notes"] + list(fc.get("notes") or [])
         storm["notes_eng"] = storm["notes_eng"] + list(fc.get("notes_eng") or [])
         # ⚠ 2026-12-01: რეგულარული პროგნოზის ვადა (მაგ. 10:00) საშტორმოს ვადად

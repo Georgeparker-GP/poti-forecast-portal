@@ -780,6 +780,16 @@ class MtaFormatsTest(unittest.TestCase):
         r = fetch.build_daily_summary(day, [{"date": "2026-12-10", "wave_max": 1.0, "wave_dir": 90.0}])[0]
         assert r["wave_max"] == 0.4
 
+    def test_mta_banner_periods(self):
+        P = fetch._forecast_periods({"day": {"wind_speed": "10-15", "gust": [17.0, 22.0],
+                                             "wave_cm": "130-250/80-180", "sea_state": "4/3-4",
+                                             "vis_miles": "5-10",
+                                             "precip": "უმნიშვნელო\nნალექი\nNo significa nt\nprecipitation"}})
+        d = P["day"]
+        assert d["wind"] == "10–15" and d["gust"] == [17.0, 22.0] and d["wave_m"] == "1.3–2.5 / 0.8–1.8"
+        assert d["sea_state"] == "4/3–4" and d["precip"] == "უმნიშვნელო ნალექი"
+        assert d["precip_eng"] == "No significant precipitation"
+
 
 if __name__ == "__main__":
     unittest.main()
