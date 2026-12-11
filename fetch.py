@@ -3218,6 +3218,9 @@ def build_output(consensus, sources_used, daily=None, models_now=None):
         "current": {k: now.get(k, v) for k, v in {
             "time": "", "wind_speed": 0, "wind_speed_raw": None, "wind_gusts": 0, "wind_gusts_raw": None, "crane_risk": False, "vessel_risk": False,
             "wind_direction": 0, "wave_height": 0, "precipitation": 0,
+            # ⚠ 2026-12-11: ეს სამი ველი current-ში არ გადადიოდა — Telegram-ის
+            #   მიმდინარე ბლოკში თოვლი არ ჩანდა, ტალღის მინიშნებაში კი კოეფიციენტი.
+            "wave_height_raw": None, "wave_factor": None, "precip_type": None,
             "visibility_km": 10, "wave_period": 0, "wave_direction": 0,
             "swell_height": 0, "swell_period": 0, "swell_direction": 0,
             "wind_wave_height": 0,
