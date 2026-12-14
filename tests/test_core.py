@@ -762,6 +762,43 @@ class MtaFormatsTest(unittest.TestCase):
             fetch.send_digest_telegram(out)
         assert sent and "⚠️ შესაძლებელია გემების მანევრირების შეზღუდვა\n" in sent[0]
 
+    def _status_alert(self, cached, status, risk):
+        """send_telegram ერთი გაშვება: (გაგზავნილი ტექსტები, ქეშში ჩაწერილი)."""
+        c = {"time": "2026-12-14T12:00", "status": status, "vessel_risk": risk,
+             "wind_speed": 4.3, "wind_gusts": 10.1, "wind_direction": 280.0,
+             "wave_height": 1.91, "wave_period": 4.9, "visibility_km": 10.0}
+        out = {"current": c, "forecast": [dict(c)], "meta": {"last_update": "2026-12-14 12:07"}}
+        sent, saved = [], []
+        with mock.patch.object(fetch, "TELEGRAM_BOT_TOKEN", "x"), \
+             mock.patch.object(fetch, "TELEGRAM_CHAT_ID", "x"), \
+             mock.patch.object(fetch, "_load_status_cache", lambda: cached), \
+             mock.patch.object(fetch, "_save_status_cache", saved.append), \
+             mock.patch.object(fetch, "_send_telegram_text", lambda t, label=None: sent.append(t) or True):
+            fetch.send_telegram(out)
+        return sent, saved
+
+    def test_status_alert_vessel_to_yellow_zone(self):
+        # 14.12 12:07: 🟠 → 🟢, ტალღა 2.05 — გაფრთხილება უნდა ჩანდეს
+        sent, saved = self._status_alert("vessel", "operational", True)
+        assert saved == ["operational_risk"] and len(sent) == 1
+        assert sent[0].startswith("🟡 <b>ფოთის პორტი — სტატუსის ცვლილება</b>\n🟢 <b>სტანდარტული რეჟიმი</b>\n"
+                                  "⚠️ <b>შესაძლებელია გემების მანევრირების შეზღუდვა</b>\n")
+        assert "Vessel manoeuvring may be restricted" in sent[0]
+
+    def test_status_alert_yellow_zone_enter_stay_leave(self):
+        sent, saved = self._status_alert("operational", "operational", True)     # შესვლა
+        assert len(sent) == 1 and saved == ["operational_risk"]
+        sent, saved = self._status_alert("operational_risk", "operational", True)  # უცვლელი
+        assert not sent and saved == ["operational_risk"]
+        sent, saved = self._status_alert("operational_risk", "operational", False)  # გასვლა
+        assert len(sent) == 1 and saved == ["operational"]
+        assert "✅ გემების მანევრირების გაფრთხილება მოხსნილია" in sent[0]
+        assert "შესაძლებელია გემების" not in sent[0]
+        sent, saved = self._status_alert("operational_risk", "vessel", False)      # გამკაცრება
+        assert len(sent) == 1 and sent[0].startswith("🟠") and saved == ["vessel"]
+        sent, saved = self._status_alert("operational", "operational", False)     # ჩვეულებრივი
+        assert not sent
+
     def test_wave_calibration_by_direction(self):
         assert fetch._wave_factor(270) == 1.4 and fetch._wave_factor(5) == 1.4 and fetch._wave_factor(180) == 1.4
         assert fetch._wave_factor(80) == 0.4 and fetch._wave_factor(11) == 0.4 and fetch._wave_factor(None) == 1.4
