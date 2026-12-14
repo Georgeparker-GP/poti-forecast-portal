@@ -2119,14 +2119,27 @@ STATUS_KA    = {"operational": "სტანდარტული რეჟი�
 # ოთხსაფეხურიან კიბეზე ყველა გადასვლა მნიშვნელოვანია — როგორც გამკაცრება,
 # ისე შემსუბუქება. ცალკეული წყვილების ჩამოთვლის ნაცვლად: ნებისმიერი
 # ცვლილება, სადაც ორივე მდგომარეობა ცნობილია.
-_STATES = ("operational", "vessel", "suspended")
+# ⚠ 2026-12-14: „operational_risk“ — სტანდარტული რეჟიმი ტალღის ყვითელი
+#   ზონით (vessel_risk). სტატუსი არ არის, მაგრამ ცალკე მდგომარეობად
+#   ინახება ქეშში: 14.12 12:07-ზე „🟠 → 🟢 სტანდარტული რეჟიმი“ წავიდა
+#   გაფრთხილების გარეშე, 12:20-ზე კი Port Control-მა პორტი დაკეტა.
+#   ახლა ყვითელ ზონაში შესვლაც და გასვლაც შეტყობინებას აგზავნის.
+RISK_STATE = "operational_risk"
+_STATES = ("operational", RISK_STATE, "vessel", "suspended")
 NOTIFY_TRANSITIONS = {(a, b) for a in _STATES for b in _STATES if a != b} | {
     # ძველი cache-იდან გადმოსვლა („warning“, „barge“ — მოხსნილი საფეხურები).
     # barge → operational განზრახ არ არის: ეს ცვლილება მხოლოდ საფეხურის
     # მოხსნის შედეგია და ყალბ „სტატუსი შეიცვალა“ შეტყობინებას გამოიწვევდა.
     ("warning", "operational"), ("warning", "vessel"), ("warning", "suspended"),
-    ("barge", "vessel"), ("barge", "suspended"),
+    ("warning", RISK_STATE),
+    ("barge", "vessel"), ("barge", "suspended"), ("barge", RISK_STATE),
 }
+
+
+def _notify_state(c: dict) -> str:
+    """შეტყობინების მდგომარეობა: სტატუსი + ტალღის ყვითელი ზონა."""
+    st = c.get("status", "operational")
+    return RISK_STATE if st == "operational" and c.get("vessel_risk") else st
 
 
 def send_failure_alert(message: str):
@@ -2156,21 +2169,23 @@ def send_telegram(output: dict):
     # მიმდინარე საათის სტატუსი, არა 48სთ პროგნოზისა
     # (overall_status="warning" ითვლება, თუ პროგნოზში 1 warning-საათი მაინცაა —
     # ცვლისთვის უფრო რელევანტურია რა ხდება ახლა)
+    new_state  = _notify_state(output["current"])
     new_status = output["current"].get("status", "operational")
     old_status = _load_status_cache()
 
-    if old_status == new_status:
-        log.info(f"Telegram: სტატუსი უცვლელია ({new_status}) — შეტყობინება არ გაიგზავნა")
-        _save_status_cache(new_status)
+    if old_status == new_state:
+        log.info(f"Telegram: სტატუსი უცვლელია ({new_state}) — შეტყობინება არ გაიგზავნა")
+        _save_status_cache(new_state)
         return
 
-    if (old_status, new_status) not in NOTIFY_TRANSITIONS:
-        _save_status_cache(new_status)
+    if (old_status, new_state) not in NOTIFY_TRANSITIONS:
+        _save_status_cache(new_state)
         return
 
     c   = output["current"]
     now = output["meta"]["last_update"]
     em  = STATUS_EMOJI[new_status]
+    head_em = VESSEL_RISK_EMOJI if new_state == RISK_STATE else em
 
     # ⚠ 2026-09-19: ძველი სტატუსი და ისარი მოხსნილია; Copernicus-ის
     #   სტრიქონი და „შეჩერება 48h“ — ასევე. ჭექა-ქუხილი რჩება.
@@ -2186,10 +2201,17 @@ def send_telegram(output: dict):
                                   else ("ქარი", "დაქროლვა", "მიმართ", "მ/წმ"))
         wv_lbl, p_lbl, m, sec = (("Wave", "period", "m", "s") if en
                                  else ("ტალღა", "პერიოდი", "მ", "წმ"))
+        note = ""
+        if new_state == RISK_STATE:
+            note = f"⚠️ <b>{VESSEL_RISK_EN if en else VESSEL_RISK_KA}</b>\n"
+        elif old_status == RISK_STATE and new_state == "operational":
+            note = ("✅ Vessel manoeuvring warning lifted\n" if en
+                    else "✅ გემების მანევრირების გაფრთხილება მოხსნილია\n")
         return (
-            f"{em} <b>{head}</b>\n"
+            f"{head_em} <b>{head}</b>\n"
             f"{em} <b>{st}</b>\n"
-            f"─────────────────\n"
+            + note
+            + f"─────────────────\n"
             f"🕐 {now}\n"
             f"💨 {w_lbl}: <b>{c['wind_speed']} {u}</b> | {g_lbl}: <b>{c['wind_gusts']} {u}</b> | "
             f"{d_lbl}: <b>{_compass_full(c['wind_direction'], lang)}</b>\n"
@@ -2209,8 +2231,8 @@ def send_telegram(output: dict):
     #   უპირობოდ ინახებოდა და HTTP შეცდომის შემდეგ სისტემა იმავე
     #   სტატუსზე მეორედ აღარ ცდიდა — გაფრთხილება იკარგებოდა.
     #   ჩავარდნისას ქეში უცვლელი რჩება და შემდეგი გაშვება ისევ სცდის.
-    if _send_telegram_text(text, f"სტატუსი {old_status}→{new_status}"):
-        _save_status_cache(new_status)
+    if _send_telegram_text(text, f"სტატუსი {old_status}→{new_state}"):
+        _save_status_cache(new_state)
     else:
         log.warning("სტატუსის ქეში არ განახლდა — შემდეგ გაშვებაზე ხელახლა")
 
