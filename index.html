@@ -46,6 +46,7 @@
   --ov5: rgba(255,255,255,0.4);
   --header-bg: rgba(14,19,23,0.88);
   --panel-bg:  rgba(22,29,36,0.72);
+  --th-sticky: #1b2229;   /* გაყინული სათაური — გაუმჭვირვალე, ქვეშ რიგები არ ჩანს */
   --text-strong: #ffffff;
   --txt-ok:     #7ef0cd;
   --txt-warn:   #f7dd8c;
@@ -84,6 +85,7 @@
   --ov5: rgba(14,19,23,0.35);
   --header-bg: rgba(255,255,255,0.9);
   --panel-bg:  rgba(255,255,255,0.78);
+  --th-sticky: #f3f5f7;
   --text-strong: #0e1317;
   --txt-ok:     #0b7d5e;
   --txt-warn:   #8f5d05;
@@ -864,6 +866,14 @@ svg.chart{width:100%;overflow:visible;}
 .tbl th{font-size:11px;letter-spacing:.02em;color:var(--sb);font-weight:500;padding:10px 12px;text-align:left;border-bottom:1px solid var(--br);background:var(--ov1);}
 .tbl td{padding:8px 12px;border-bottom:1px solid var(--ov1);}
 .tbl tr:last-child td{border-bottom:none}
+/* ⚠ 2026-12-15: საათობრივი ცხრილი საკუთარ ფანჯარაში იშლება, სათაური
+   „გაყინულია“. ჩანართები ფანჯრის ზემოთაა და ისიც ხილვადი რჩება.
+   გვერდის დონის sticky აქ არ გამოდგება: მობილურზე ცხრილს ჰორიზონტალური
+   სქროლი სჭირდება, ეს კი sticky-ს თიშავს. ჩარჩო collapse-ით sticky
+   უჯრას არ მიჰყვება, ამიტომ ქვედა ხაზი box-shadow-ითაა. */
+.tbl-scroll{overflow:auto;max-height:75vh;max-height:75dvh;}
+.tbl-scroll .tbl thead th{position:sticky;top:0;z-index:2;
+  background:var(--th-sticky);border-bottom:none;box-shadow:inset 0 -1px 0 var(--br);}
 .tbl tr.row-suspended{background:rgba(245,90,90,.05);}
 .tbl tr.row-vessel   {background:rgba(245,146,58,.04);}
 .tbl tr.row-barge    {background:rgba(245,200,66,.03);}
@@ -1335,7 +1345,7 @@ table.rc .rp{font-size:9px;color:var(--mu);opacity:.6;margin-top:2px;
       <div class="tab"        onclick="switchTab(48,this)"><span data-i18n="tab_48">48 საათი</span></div>
       <div class="tab"        onclick="switchTab('week',this)"><span data-i18n="tab_week">1 კვირა</span></div>
     </div>
-    <div style="overflow-x:auto">
+    <div class="tbl-scroll">
       <table class="tbl">
         <thead id="tbl-thead">
           <tr>
