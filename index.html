@@ -1680,6 +1680,16 @@ const PILL = {
   vessel:      '<span class="pill pill-vs">გემები</span>',
   suspended:   '<span class="pill pill-sus">შეჩერება</span>',
 };
+// ⚠ 2026-12-15: ტალღის ყვითელი ზონა (vessel_risk) სტატუსი არ არის, მაგრამ
+//   ცხრილში „სრული“ შეცდომაში შეჰყავდა — ზედა პანელი და ტელეგრამი ამ
+//   საათებს გაფრთხილებით (🟡) აჩვენებენ. ცხრილი ახლა იმავეს ამბობს.
+function pillFor(st, h, ENG){
+  if (st === 'operational' && h && h.vessel_risk)
+    return ENG
+      ? '<span class="pill pill-bg" title="Vessel manoeuvring may be restricted">Caution</span>'
+      : '<span class="pill pill-bg" title="შესაძლებელია გემების მანევრირების შეზღუდვა">სიფრთხილე</span>';
+  return (ENG ? PILL_ENG : PILL)[st] || '';
+}
 
 // ═══ LOAD ═══
 // ორი წყარო: (1) Pages-ით მიწოდებული data.json,
@@ -2339,7 +2349,7 @@ function render(d) {
         let [rTxt, rCls] = rainTxt(rn);
         const sn6 = rn >= 0.1 ? snowTag(h.precip_type, ENG) : null;
         if (sn6) rTxt = `${sn6.em} ${rTxt}`;
-        const pill = (ENG ? PILL_ENG : PILL)[h.status] || '';
+        const pill = pillFor(h.status, h, ENG);
 
         // ⚠ 2026-09-17: „თანხმობა %“ შეიცვალა თანაფარდობით — პროცენტი
         //   ალბათობად იკითხებოდა. 70% ნიშნავს „5 წყარო 7-დან ხედავს“,
@@ -2433,7 +2443,8 @@ function buildTable(fc) {
   const body = document.getElementById('tbl-body');
   body.innerHTML = fc.map((h,i)=>{
     const st  = h.status || computeStatus(h);
-    const rc  = st==='suspended'?'row-suspended': st==='vessel'?'row-vessel': st==='barge'?'row-barge':'';
+    const risk = st==='operational' && h.vessel_risk;
+    const rc  = st==='suspended'?'row-suspended': st==='vessel'?'row-vessel': (st==='barge'||risk)?'row-barge':'';
     const nc  = i===0?'row-now':'';
     const w   = h.wind_speed||0, g=h.wind_gusts||0;
     const mw  = Math.max(w,g);
@@ -2457,7 +2468,7 @@ function buildTable(fc) {
       <td class="t-num ${(h.precipitation||0)>=2?'t-yw':'t-mu'}">${(h.precipitation||0)>=0.1&&h.precip_type&&h.precip_type!=='rain'?(h.precip_type==='snow'?'❄️ ':'🌨️ '):''}${fmt(h.precipitation)}</td>
       <td class="t-num ${visc}">${fmtVis(h.visibility_km)}</td>
       <td class="t-num ${pc}">${h.pressure!=null?fmt(h.pressure,1):'--'}</td>
-      <td>${(currentLang==='eng'?PILL_ENG:PILL)[st]||''}</td>
+      <td>${pillFor(st, h, currentLang==='eng')}</td>
     </tr>`;
   }).join('');
 }
