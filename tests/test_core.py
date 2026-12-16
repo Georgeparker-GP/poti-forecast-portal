@@ -849,5 +849,34 @@ class MtaFormatsTest(unittest.TestCase):
         assert st == "suspended"
 
 
+
+class EpisodesLogTest(unittest.TestCase):
+    """episodes.txt — იანვრის კალიბრაციის საბაზისო მონაცემი: ფორმატი არ უნდა დაირღვეს."""
+
+    EVENTS  = {"crane_stop", "crane_ok", "nav_closed", "no_stop"}
+    CAUSES  = {"wind", "wave", "wind+wave", "squall", "fog", "?"}
+    SECTORS = {"E", "W", "NW", "E→W", "?"}
+
+    def _time(self, v):
+        v = v.strip()
+        if v == "?":
+            return None
+        from datetime import datetime
+        return datetime.strptime(v.lstrip("~"), "%Y-%m-%d %H:%M")
+
+    def test_episodes_format(self):
+        rows = [l for l in (ROOT / "episodes.txt").read_text(encoding="utf-8").splitlines()
+                if l.strip() and not l.lstrip().startswith("#")]
+        assert len(rows) >= 19
+        for line in rows:
+            f = [x.strip() for x in line.split("|")]
+            assert len(f) == 7, line
+            start, end = self._time(f[0]), self._time(f[1])
+            assert f[2] in self.EVENTS and f[3] in self.CAUSES and f[4] in self.SECTORS, line
+            assert f[5], line
+            if start and end:
+                assert start <= end, line
+
+
 if __name__ == "__main__":
     unittest.main()
