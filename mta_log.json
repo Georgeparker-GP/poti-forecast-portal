@@ -43815,9 +43815,60 @@
         "wind_overlap": "2/4",
         "wave_overlap": "2/4"
       }
+    },
+    {
+      "ingested_at": "2026-12-18 01:07",
+      "source_file": "საშტორმო_გაფრთხილება_ფოთი_№_14.10600_გაუქმება_18.12.2026წ._00.50_სთ..pdf",
+      "type": "storm_cancel",
+      "poti": {
+        "wind_avg": 6.0,
+        "wind_max": 7.0,
+        "wind_dir_txt": "E",
+        "wind_dir": 90.0,
+        "wave_cm": [
+          64.0,
+          121.0
+        ]
+      },
+      "kulevi": {
+        "wind_avg": 3.0,
+        "wind_max": 5.0,
+        "wind_dir_txt": "E",
+        "wind_dir": 90.0
+      },
+      "has_cancel_text": true,
+      "bulletin_no": "14/10655",
+      "area": "poti",
+      "cancels": "14/10600",
+      "cancels_all": [
+        "14/10600"
+      ],
+      "date": "18/12/2026",
+      "time": "00:50",
+      "text_eng": "№ 14/10600 CANCELLATION The storm warning 14/10600 in the area of Poti-Kulevi is canceled. will be remained sea state 3 (w.h 50-125 cm ). A.W. : (Poti ) -Wind Easterly- 6-7 m/s. Sea state (w.h 64-121 cm ) (Kulevi )- Easterly 3-5 m/s.",
+      "bulletin_no_source": "pdf",
+      "vs_portal": {
+        "wind_mta": 7.0,
+        "wind_portal": 9.75,
+        "wind_portal_raw": 7.5,
+        "wind_delta": -2.75,
+        "wind_avg_mta": 6.0,
+        "wind_avg_portal": 3.04,
+        "wind_avg_portal_raw": 2.34,
+        "wind_avg_delta": 2.96,
+        "wave_mta": 0.93,
+        "wave_portal": 0.73,
+        "wave_portal_raw": 0.52,
+        "wave_delta": 0.2,
+        "dir_mta": 90.0,
+        "dir_portal": 130.0,
+        "dir_delta": 40.0
+      },
+      "portal_time": "2026-12-18T00:00",
+      "portal_hour_exact": true
     }
   ],
-  "last_ingest": "2026-12-17 23:07",
+  "last_ingest": "2026-12-18 01:07",
   "storm_windows": [
     {
       "warning": "14/6882",
@@ -44124,10 +44175,15 @@
     },
     {
       "warning": "14/10600",
-      "cancel": null,
+      "cancel": "14/10655",
       "issued": "2026-12-16T07:10",
-      "cancelled": null,
-      "open": true
+      "cancelled": "2026-12-18T00:50",
+      "duration_h": 41.7,
+      "portal_hours": 1,
+      "portal_statuses": {
+        "operational": 1
+      },
+      "calm_tail_h": 1
     }
   ]
 }
