@@ -117,6 +117,11 @@ THRESHOLDS = {
     "wave_vessel_warn": 1.70,  # ტალღა → „შესაძლებელია გემების მანევრირების შეზღუდვა“
     "wave_height":     2.10,  # ტალღა → გემების მანევრირება შეზღუდულია. დაწეულია 2.0-დან
                               # განზრახ: ტალღის კონსენსუსი სისტემატურად ანაკლებს.
+    # ⚠ 2026-12-17: ჰისტერეზისი. ტალღით გამოწვეული 🟠 მანამ რჩება, სანამ
+    #   ტალღა ამ ზღვარზე დაბლა არ ჩამოვა (და არა 2.1-მდე). Port Control
+    #   ~2.0–2.1-ზე კეტავს, ხსნის კი ზღვის დაწყნარებისას: 09.12 ~1.7,
+    #   14.12 1.70, 17.12 ~1.75 (ზღვიდან ქარი). იხ. _apply_wave_hysteresis.
+    "wave_vessel_exit": 1.70,
     # ⚠ 2026-12-07: ტალღა ადრე 1.5 მ-ზე „საოპერაციო შეჩერებას“ რთავდა.
     #   ოპერაციების მიხედვით ტალღა მხოლოდ გემების მანევრირებაზე მოქმედებს —
     #   3 მ ტალღაც არ აჩერებს ამწეებს (05.12: ნავიგაცია დაიკეტა, ამწეები
@@ -2011,6 +2016,55 @@ def _estimate_wave_from_wind(v, direction=None):
 STATUS_RANK = {"operational": 0, "barge": 1, "vessel": 2, "suspended": 3}
 
 
+WAVE_HOLD_KA = "ზღვა ჯერ არ დაწყნარებულა — ტალღის შეზღუდვა {exit} მ-მდე რჩება (ახლა {wave:.2f} მ)"
+
+
+def _apply_wave_hysteresis(hours: list, seed: bool = False) -> list:
+    """ტალღის ჰისტერეზისი საათობრივ სიაზე (დროის მიხედვით დალაგებულზე).
+
+    შეზღუდვა ირთვება `wave_height`-ზე (2.1), მოიხსნება მხოლოდ მაშინ, როცა
+    ტალღა `wave_vessel_exit`-ზე (1.7) დაბლა ჩამოვა. შუალედში (1.7–2.1)
+    სტატუსი იმაზეა დამოკიდებული, საიდან მოვიდა ტალღა: ზრდისას — ყვითელი
+    გაფრთხილება, კლებისას 🟠-ის შემდეგ — ისევ 🟠.
+
+    `wave_restricted` ყველა საათს ეწერება: შემდეგი გაშვება მას იყენებს
+    შუაღამისას, როცა სია 00:00-დან თავიდან იწყება (seed, _wave_hold_seed).
+    ქარსა და ამწეებს არ ეხება.
+    """
+    enter, leave = THRESHOLDS["wave_height"], THRESHOLDS["wave_vessel_exit"]
+    held = bool(seed)
+    for h in hours:
+        w = h.get("wave_height") or 0
+        restricted = w >= enter or (held and w >= leave)
+        h["wave_restricted"] = restricted
+        if restricted and w < enter and h.get("status") == "operational":
+            h["status"] = "vessel"
+            h["vessel_risk"] = False
+            h["alerts"] = [a for a in (h.get("alerts") or []) if a != VESSEL_RISK_KA]
+            h["alerts"].append(WAVE_HOLD_KA.format(exit=leave, wave=w))
+        held = restricted
+    return hours
+
+
+def _wave_hold_seed(hours: list) -> bool:
+    """წინა გაშვების data.json: იყო თუ არა ტალღის შეზღუდვა სიის პირველი
+    საათის წინა საათში. სია ყოველდღე 00:00-დან იწყება, ამიტომ ამის გარეშე
+    ღამის 🟠 შუაღამისას „დაიკარგებოდა“. შეცდომისას — False."""
+    if not hours:
+        return False
+    try:
+        t0 = datetime.fromisoformat(str(hours[0]["time"])[:16])
+        prev_t = (t0 - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M")
+        with open(OUTPUT_FILE, encoding="utf-8") as f:
+            prev = json.load(f)
+        for h in prev.get("forecast") or []:
+            if str(h.get("time", ""))[:16] == prev_t:
+                return bool(h.get("wave_restricted"))
+    except Exception as e:
+        log.warning(f"ჰისტერეზისის seed ✗ — {e}")
+    return False
+
+
 def _compute_status(wind, gusts, wave, vis, vis_min=None, crane_gust=None):
     """საოპერაციო სტატუსი — იდენტური index.html-ის computeStatus()-ისა.
 
@@ -3268,7 +3322,7 @@ def build_output(consensus, sources_used, daily=None, models_now=None):
             "wind_wave_height": 0,
             "water_temp": 0, "current_speed": 0, "air_temp": None,
             "feels_like": None,
-            "status": "operational", "alerts": [],
+            "status": "operational", "alerts": [], "wave_restricted": False,
             "wind_spread": 0, "confidence": "unknown", "source_count": 0,
             "dir_agreement": 1.0, "dir_fallback": False,
             "precip_sources": 0,
@@ -3493,6 +3547,8 @@ def main():
                                       marine, stormglass, yr_no, owm,
                                       wave_models=wave_models,
                                       copernicus=copernicus)
+        # ⚠ data.json-ის გადაწერამდე: seed წინა გაშვების ფაილიდან იკითხება
+        _apply_wave_hysteresis(consensus, seed=_wave_hold_seed(consensus))
 
         raw_daily        = fetch_open_meteo_daily()
         daily_atmo       = parse_open_meteo_daily(raw_daily) if raw_daily else []

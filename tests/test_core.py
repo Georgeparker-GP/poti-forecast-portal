@@ -4,6 +4,7 @@
 """
 
 import email
+from datetime import datetime, timedelta
 import os
 import pathlib
 import sys
@@ -848,6 +849,59 @@ class MtaFormatsTest(unittest.TestCase):
         st, _ = fetch._compute_status(10.0, 14.3 * 1.3, 0.5, 10, crane_gust=14.3 * 1.4)
         assert st == "suspended"
 
+
+
+class WaveHysteresisTest(unittest.TestCase):
+    """ტალღის 🟠 2.1 მ-ზე ირთვება და მხოლოდ 1.7 მ-ზე დაბლა იხსნება."""
+
+    @staticmethod
+    def _hours(waves, start="2026-12-17T04:00", statuses=None):
+        t0 = datetime.fromisoformat(start)
+        out = []
+        for i, w in enumerate(waves):
+            st = (statuses or {}).get(i) or ("vessel" if w >= 2.1 else "operational")
+            risk = st == "operational" and w >= 1.7
+            out.append({"time": (t0 + timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M"),
+                        "wave_height": w, "status": st, "vessel_risk": risk,
+                        "alerts": [fetch.VESSEL_RISK_KA] if risk else []})
+        return out
+
+    def test_falling_wave_holds_vessel_until_exit(self):
+        # 17.12: პორტი 08:35-ზე გაიხსნა; ძველი ლოგიკა 05:00-ზე ხსნიდა
+        h = fetch._apply_wave_hysteresis(self._hours([2.14, 2.05, 1.94, 1.85, 1.77, 1.69]))
+        assert [x["status"] for x in h] == ["vessel"] * 5 + ["operational"]
+        assert not any(x["vessel_risk"] for x in h[:5])
+        assert fetch.VESSEL_RISK_KA not in h[1]["alerts"]
+        assert "ზღვა ჯერ არ დაწყნარებულა" in h[1]["alerts"][-1]
+        assert [x["wave_restricted"] for x in h] == [True] * 5 + [False]
+
+    def test_rising_wave_unchanged(self):
+        # 16.12: ⚠️ 16–17 სთ, 🟠 18-დან — ჰისტერეზისი ზრდისას არაფერს ცვლის
+        h = fetch._apply_wave_hysteresis(self._hours([1.53, 1.77, 1.94, 2.11]))
+        assert [x["status"] for x in h] == ["operational", "operational", "operational", "vessel"]
+        assert [x["vessel_risk"] for x in h] == [False, True, True, False]
+
+    def test_wind_suspension_keeps_wave_hold(self):
+        h = fetch._apply_wave_hysteresis(self._hours([2.2, 1.9, 1.8], statuses={1: "suspended"}))
+        assert [x["status"] for x in h] == ["vessel", "suspended", "vessel"]
+
+    def test_seed_carries_hold_over_midnight(self):
+        assert fetch._apply_wave_hysteresis(self._hours([1.9], "2026-12-17T00:00"), seed=True)[0]["status"] == "vessel"
+        assert fetch._apply_wave_hysteresis(self._hours([1.9], "2026-12-17T00:00"))[0]["status"] == "operational"
+
+    def test_seed_read_from_previous_output(self):
+        import json, tempfile
+        prev = {"forecast": [{"time": "2026-12-16T22:00", "wave_restricted": False},
+                             {"time": "2026-12-16T23:00", "wave_restricted": True}]}
+        with tempfile.TemporaryDirectory() as d:
+            f = os.path.join(d, "data.json")
+            with open(f, "w", encoding="utf-8") as fh:
+                json.dump(prev, fh)
+            with mock.patch.object(fetch, "OUTPUT_FILE", f):
+                assert fetch._wave_hold_seed(self._hours([1.9], "2026-12-17T00:00")) is True
+                assert fetch._wave_hold_seed(self._hours([1.9], "2026-12-16T23:00")) is False
+            with mock.patch.object(fetch, "OUTPUT_FILE", os.path.join(d, "missing.json")):
+                assert fetch._wave_hold_seed(self._hours([1.9])) is False
 
 
 class EpisodesLogTest(unittest.TestCase):
