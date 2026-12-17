@@ -1662,7 +1662,9 @@ function computeStatus(h) {
   // ამწეს საკუთარი დაქროლვა აქვს (crane_gust: აღმოსავლეთის ძლიერზე ×1.4)
   if (craneWind(h) >= THR.suspWind || v <= THR.visCranes)
     return 'suspended';
-  if (maxWind >= THR.vessel || wv >= THR.wave || v <= THR.visVessel)
+  // ⚠ 2026-12-17: ჰისტერეზისი — wave_restricted ბექენდი ითვლის საათების
+  //   თანმიმდევრობით (🟠 ტალღის 1.7 მ-მდე რჩება). აქ მხოლოდ მისი წაკითხვაა.
+  if (maxWind >= THR.vessel || wv >= THR.wave || h.wave_restricted || v <= THR.visVessel)
     return 'vessel';
   return 'operational';
 }
@@ -2015,7 +2017,7 @@ function render(d) {
     // გასვლა/შემოსვლა მანევრის ნაწილია — ზედა საფეხური „შეჩერებაა“, არა „გასვლა“
     vesselText  = isEng ? 'Vessel Manoeuvring — Suspended' : 'გემების მანევრირება — შეჩერებულია';
     vesselSub   = isEng ? 'Critical threshold exceeded' : 'კრიტიკული ზღვარი გადაცილებულია';
-  } else if (w >= THR.vessel || wv >= THR.wave || vis <= THR.visVessel) {
+  } else if (w >= THR.vessel || wv >= THR.wave || c.wave_restricted || vis <= THR.visVessel) {
     vesselLevel = 'danger';
     vesselText  = isEng ? 'Vessel Manoeuvring — Restricted' : 'გემების მანევრირება — შეზღუდულია';
     vesselSub   = vis <= THR.visVessel
@@ -2023,7 +2025,11 @@ function render(d) {
                : `ხილვადობა ${Math.round(vis*1000)} მ (ზღვარი ${Math.round(THR.visVessel*1000)} მ)`)
       : w >= THR.vessel
         ? (isEng ? 'Wind ≥ 17 m/s' : 'ქარი ≥ 17 მ/წმ')
-        : (isEng ? `Wave ${fmt(wv)} m (limit ${THR.wave} m)` : `ტალღა ${fmt(wv)} მ (ზღვარი ${THR.wave} მ)`);
+        : wv >= THR.wave
+          ? (isEng ? `Wave ${fmt(wv)} m (limit ${THR.wave} m)` : `ტალღა ${fmt(wv)} მ (ზღვარი ${THR.wave} მ)`)
+          // ჰისტერეზისი: ტალღა 2.1-ზე დაბლაა, მაგრამ ზღვა ჯერ არ დაწყნარებულა
+          : (isEng ? `Wave ${fmt(wv)} m — sea not yet calm (reopens below ${THR.waveWarn} m)`
+                   : `ტალღა ${fmt(wv)} მ — ზღვა ჯერ არ დაწყნარებულა (გაიხსნება ${THR.waveWarn} მ-ზე დაბლა)`);
   } else if (wv >= THR.waveWarn) {
     // ყვითელი ზონა: მოდელი ტალღას ანაკლებს — ნავიგაცია შეიძლება დაიკეტოს. სტატუსს არ ცვლის.
     vesselLevel = 'warn';
@@ -2065,8 +2071,8 @@ function render(d) {
   // ეს ვიზუალურად უნდა განსხვავდებოდეს გაზომილისგან.
   const wvEst = !!c.wave_estimated;
   setCard('card-wave','c-wave', c.wave_height,
-    wv>=THR.wave?'alert': wv>=THR.waveWarn?'warn':'ok');
-  setBar('bar-wave', wv/4, wv>=THR.wave?'or': wv>=THR.waveWarn?'yw':'gn');
+    (wv>=THR.wave || c.wave_restricted)?'alert': wv>=THR.waveWarn?'warn':'ok');
+  setBar('bar-wave', wv/4, (wv>=THR.wave || c.wave_restricted)?'or': wv>=THR.waveWarn?'yw':'gn');
   // კალიბრაცია გამჭვირვალედ: კოეფიციენტი და მოდელის ნედლი მნიშვნელობა
   const cwv = document.getElementById('c-wave');
   if (cwv) cwv.title = (c.wave_height_raw != null && c.wave_factor)
@@ -2449,7 +2455,7 @@ function buildTable(fc) {
     const w   = h.wind_speed||0, g=h.wind_gusts||0;
     const mw  = Math.max(w,g);
     const wc  = craneWind(h)>=THR.suspWind?'t-rd': mw>=THR.vessel?'t-or':'t-gn';
-    const vc  = (h.wave_height||0)>=THR.wave?'t-or': (h.wave_height||0)>=THR.waveWarn?'t-yw':'t-gn';
+    const vc  = ((h.wave_height||0)>=THR.wave || h.wave_restricted)?'t-or': (h.wave_height||0)>=THR.waveWarn?'t-yw':'t-gn';
     const _v = h.visibility_km!=null ? h.visibility_km : 99;
     const visc= _v<=THR.visCranes?'t-rd': _v<=THR.visVessel?'t-or': _v<=1?'t-yw':'t-mu';
     // წნევა: დაბალი = ციკლონი = რისკი (წითელი), მაღალი = მდგრადი (ლურჯი)
