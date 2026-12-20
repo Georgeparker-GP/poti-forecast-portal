@@ -3,8 +3,8 @@
     "location": "ფოთის პორტი",
     "lat": 42.15,
     "lon": 41.67,
-    "last_update": "2026-12-20 04:07",
-    "next_update": "2026-12-20 05:07",
+    "last_update": "2026-12-20 05:07",
+    "next_update": "2026-12-20 06:07",
     "sources_used": [
       "Open-Meteo/best_match",
       "Open-Meteo/GFS",
@@ -39,27 +39,27 @@
     }
   },
   "current": {
-    "time": "2026-12-20T04:00",
-    "wind_speed": 6.34,
-    "wind_speed_raw": 4.87,
-    "wind_gusts": 9.62,
-    "wind_gusts_raw": 7.4,
+    "time": "2026-12-20T05:00",
+    "wind_speed": 6.3,
+    "wind_speed_raw": 4.85,
+    "wind_gusts": 9.49,
+    "wind_gusts_raw": 7.3,
     "crane_risk": false,
     "vessel_risk": false,
-    "wind_direction": 75.0,
+    "wind_direction": 74.0,
     "wave_height": 0.37,
     "precipitation": 0.0,
     "wave_height_raw": 0.26,
     "wave_factor": 1.4,
     "precip_type": null,
-    "crane_gust": 9.62,
-    "visibility_km": 38.02,
-    "wave_period": 3.5,
-    "wave_direction": 344.0,
-    "swell_height": 0.13,
-    "swell_period": 1.98,
+    "crane_gust": 9.49,
+    "visibility_km": 39.56,
+    "wave_period": 3.4,
+    "wave_direction": 343.0,
+    "swell_height": 0.12,
+    "swell_period": 1.97,
     "swell_direction": 284.0,
-    "wind_wave_height": 0.08,
+    "wind_wave_height": 0.06,
     "water_temp": 13.28,
     "current_speed": 0.07,
     "air_temp": 5.6,
@@ -83,29 +83,29 @@
     "wave_copernicus": 0.36,
     "visibility_min": 24.13,
     "vis_estimated": false,
-    "humidity": 63.0,
-    "dew_point": -0.3,
-    "pressure": 1025.5,
+    "humidity": 62.0,
+    "dew_point": -0.5,
+    "pressure": 1025.2,
     "thunderstorm": false
   },
   "summary_24h": {
-    "window_start": "2026-12-20T04:00",
-    "window_end": "2026-12-21T03:00",
+    "window_start": "2026-12-20T05:00",
+    "window_end": "2026-12-21T04:00",
     "window_hours": 24,
     "max_wave_height": 0.37,
-    "max_wind_gusts": 9.62,
+    "max_wind_gusts": 9.49,
     "total_precip_24h": 0,
     "max_precip_rate": 0,
     "rain_hours": 0,
     "min_visibility": 36.32,
     "suspended_hours": 0,
-    "warning_hours": 0,
-    "operational_hours": 48,
+    "warning_hours": 1,
+    "operational_hours": 47,
     "forward_hours": 48,
     "restricted_hours": {
-      "vessel": 0
+      "vessel": 1
     },
-    "overall_status": "operational"
+    "overall_status": "vessel"
   },
   "mta_advisory": {
     "notes": [
@@ -356,14 +356,14 @@
     },
     {
       "time": "2026-12-20T04:00",
-      "wind_speed": 6.34,
-      "wind_speed_raw": 4.87,
+      "wind_speed": 6.17,
+      "wind_speed_raw": 4.75,
       "wind_gusts": 9.62,
       "wind_gusts_raw": 7.4,
       "crane_gust": 9.62,
       "crane_risk": false,
       "vessel_risk": false,
-      "wind_direction": 75.0,
+      "wind_direction": 74.0,
       "precipitation": 0.0,
       "precip_sources": 0,
       "precip_type": null,
@@ -397,11 +397,11 @@
       "feels_like": 1.1,
       "status": "operational",
       "alerts": [],
-      "wind_spread": 0.32,
+      "wind_spread": 0.23,
       "dir_agreement": 1.0,
       "dir_fallback": false,
       "confidence": "high",
-      "source_count": 3,
+      "source_count": 2,
       "wind_pool": "elite",
       "wave_restricted": false
     },
@@ -418,7 +418,7 @@
       "precipitation": 0.0,
       "precip_sources": 0,
       "precip_type": null,
-      "precip_total": 5,
+      "precip_total": 4,
       "precip_agreement": 0,
       "visibility_km": 39.56,
       "visibility_min": 24.13,
@@ -3999,14 +3999,14 @@
       "d": 77.0,
       "p": 0.0,
       "t": 5.6,
-      "v": 46.88
+      "v": 49.4
     },
     "gfs": {
-      "w": 6.81,
+      "w": 6.87,
       "g": 3.0,
-      "d": 80.0,
+      "d": 82.0,
       "p": 0.0,
-      "t": 6.4,
+      "t": 6.2,
       "v": 24.14
     },
     "icon_eu": {
@@ -4017,46 +4017,46 @@
       "t": 5.6
     },
     "ecmwf": {
-      "w": 4.87,
-      "g": 7.4,
-      "d": 73.0,
+      "w": 4.82,
+      "g": 7.3,
+      "d": 71.0,
       "p": 0.0,
-      "t": 7.0,
-      "v": 46.88
+      "t": 6.7,
+      "v": 49.4
     },
     "yr_no": {
       "w": 5.2,
       "g": 6.5,
-      "d": 78.4,
+      "d": 76.7,
       "v": 10.0
     },
     "marine": {
       "wave": 0.14,
-      "per": 3.5,
-      "sw": 0.1,
-      "sw_p": 4.1,
-      "ww": 0.08
+      "per": 3.4,
+      "sw": 0.08,
+      "sw_p": 4.05,
+      "ww": 0.06
     },
     "stormglass": {
       "wave": 0.41,
-      "w": 3.2,
+      "w": 3.23,
       "v": 24.13
     },
     "copernicus": {
       "wave": 0.26,
-      "per": 1.64,
-      "dir": 70.78,
+      "per": 1.63,
+      "dir": 70.19,
       "sw": 0.03,
       "sw2": 0.01,
-      "max": 0.23,
+      "max": 0.22,
       "crest": 0.12,
       "kul": 0.18
     },
     "wave_models": {
       "ewam": {
-        "wave": 0.16,
-        "per": 1.65,
-        "dir": 78.0,
+        "wave": 0.18,
+        "per": 1.5,
+        "dir": 76.0,
         "sw": 0.02,
         "sw_p": 1.9
       },
@@ -4065,7 +4065,7 @@
         "per": 2.3,
         "dir": 86.0,
         "sw": 0.04,
-        "sw_p": 3.1
+        "sw_p": 3.05
       }
     }
   }
