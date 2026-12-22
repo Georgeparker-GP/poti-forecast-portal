@@ -762,6 +762,15 @@ class MtaFormatsTest(unittest.TestCase):
              mock.patch.object(fetch, "_send_telegram_text", lambda t, label=None: sent.append(t) or True):
             fetch.send_digest_telegram(out)
         assert sent and "⚠️ შესაძლებელია გემების მანევრირების შეზღუდვა\n" in sent[0]
+        assert "ამწეების შეჩერება" not in sent[0]
+        c.update(vessel_risk=False, crane_risk=True)
+        sent.clear()
+        with mock.patch.object(fetch, "TELEGRAM_BOT_TOKEN", "x"), \
+             mock.patch.object(fetch, "TELEGRAM_CHAT_ID", "x"), \
+             mock.patch.dict(os.environ, {"DIGEST_NOW": "true"}), \
+             mock.patch.object(fetch, "_send_telegram_text", lambda t, label=None: sent.append(t) or True):
+            fetch.send_digest_telegram(out)
+        assert sent and "⚠️ შესაძლებელია ამწეების შეჩერება\n" in sent[0]
 
     def _status_alert(self, cached, status, risk):
         """send_telegram ერთი გაშვება: (გაგზავნილი ტექსტები, ქეშში ჩაწერილი)."""
@@ -799,6 +808,55 @@ class MtaFormatsTest(unittest.TestCase):
         assert len(sent) == 1 and sent[0].startswith("🟠") and saved == ["vessel"]
         sent, saved = self._status_alert("operational", "operational", False)     # ჩვეულებრივი
         assert not sent
+
+    def _crane_alert_run(self, cached, status, crane, nxt=()):
+        """send_telegram ამწის გაფრთხილებით; nxt — მომდევნო საათების crane_risk/status."""
+        c = {"time": "2026-12-22T05:00", "status": status, "crane_risk": crane, "vessel_risk": False,
+             "wind_speed": 11.5, "wind_gusts": 16.3, "wind_direction": 84.0,
+             "wave_height": 0.23, "wave_period": 3.1, "visibility_km": 10.0}
+        fc = [dict(c)] + [dict(c, crane_risk=r, status=st) for r, st in nxt]
+        out = {"current": c, "forecast": fc, "meta": {"last_update": "2026-12-22 05:07"}}
+        sent, saved = [], []
+        with mock.patch.object(fetch, "TELEGRAM_BOT_TOKEN", "x"), \
+             mock.patch.object(fetch, "TELEGRAM_CHAT_ID", "x"), \
+             mock.patch.object(fetch, "_current_hour_index", lambda fc: 0), \
+             mock.patch.object(fetch, "_load_status_cache", lambda: cached), \
+             mock.patch.object(fetch, "_save_status_cache", saved.append), \
+             mock.patch.object(fetch, "_send_telegram_text", lambda t, label=None: sent.append(t) or True):
+            fetch.send_telegram(out)
+        return sent, saved
+
+    def test_crane_alert_start(self):
+        # 22.12 05:07: სტატუსი 🟢, crane_risk ჩაირთო — ჯგუფმა უნდა მიიღოს
+        sent, saved = self._crane_alert_run("operational", "operational", True)
+        assert saved == ["operational+crane"] and len(sent) == 1
+        assert sent[0].startswith("🟡 <b>ფოთის პორტი — გაფრთხილება</b>\n🟢 <b>სტანდარტული რეჟიმი</b>\n"
+                                  "⚠️ <b>შესაძლებელია ამწეების შეჩერება</b>\n")
+        assert "Crane suspension possible" in sent[0]
+
+    def test_crane_alert_sticky_then_lifted(self):
+        off3 = [(False, "operational")] * 3
+        # მიმდინარე საათში ქრება, მაგრამ 3 საათში ბრუნდება — ახალი შეტყობინება არ მიდის
+        sent, saved = self._crane_alert_run("operational+crane", "operational", False,
+                                            [(False, "operational"), (False, "operational"), (True, "operational")])
+        assert not sent and saved == ["operational+crane"]
+        # 3 საათში აღარ არის — მოხსნა
+        sent, saved = self._crane_alert_run("operational+crane", "operational", False, off3)
+        assert len(sent) == 1 and saved == ["operational"]
+        assert "✅ ამწეების გაფრთხილება მოხსნილია" in sent[0] and "შესაძლებელია ამწეების" not in sent[0]
+        # შეჩერებაზე გადასვლა: 🔴, „მოხსნილია“ არ იწერება
+        sent, saved = self._crane_alert_run("operational+crane", "suspended", False, off3)
+        assert len(sent) == 1 and saved == ["suspended"] and sent[0].startswith("🔴")
+        assert "მოხსნილია" not in sent[0]
+        # გაფრთხილება არ ჩართულა — ჩვეულებრივი 🟢 უცვლელია
+        sent, saved = self._crane_alert_run("operational", "operational", False, off3)
+        assert not sent and saved == ["operational"]
+
+    def test_crane_alert_with_vessel_status(self):
+        sent, saved = self._crane_alert_run("vessel", "vessel", True)
+        assert saved == ["vessel+crane"] and sent[0].startswith("🟠 <b>ფოთის პორტი — გაფრთხილება</b>")
+        assert "⚠️ <b>შესაძლებელია ამწეების შეჩერება</b>" in sent[0]
+        assert fetch._hour_emoji({"status": "operational", "crane_risk": True}) == "🟡"
 
     def test_wave_calibration_by_direction(self):
         assert fetch._wave_factor(270) == 1.4 and fetch._wave_factor(5) == 1.4 and fetch._wave_factor(180) == 1.4

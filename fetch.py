@@ -2146,11 +2146,16 @@ def _compute_status(wind, gusts, wave, vis, vis_min=None, crane_gust=None):
 VESSEL_RISK_KA = "შესაძლებელია გემების მანევრირების შეზღუდვა"
 VESSEL_RISK_EN = "Vessel manoeuvring may be restricted"
 VESSEL_RISK_EMOJI = "🟡"   # საათობრივ ჩამონათვალში 🟢-ის ნაცვლად
+# ⚠ 2026-12-22: ამწეების ადრეული გაფრთხილება (crane_risk, ×1.6) აქამდე
+#   მხოლოდ პორტალზე ჩანდა. 22.12 05:30-ზე ამწეები გაჩერდა, სტატუსი 🟢
+#   დარჩა და ჯგუფს არაფერი მისვლია, თუმცა გაფრთხილება 05:00-დან ჩართული იყო.
+CRANE_RISK_KA = "შესაძლებელია ამწეების შეჩერება"
+CRANE_RISK_EN = "Crane suspension possible"
 
 
 def _hour_emoji(h) -> str:
-    """სტატუსის წრე; სტანდარტულ რეჟიმში ტალღის გაფრთხილებისას — 🟡."""
-    if h.get("status") == "operational" and h.get("vessel_risk"):
+    """სტატუსის წრე; სტანდარტულ რეჟიმში გაფრთხილებისას (ტალღა ან ამწე) — 🟡."""
+    if h.get("status") == "operational" and (h.get("vessel_risk") or h.get("crane_risk")):
         return VESSEL_RISK_EMOJI
     return STATUS_EMOJI.get(h.get("status"), "ℹ️")
 
@@ -2196,6 +2201,32 @@ def _notify_state(c: dict) -> str:
     return RISK_STATE if st == "operational" and c.get("vessel_risk") else st
 
 
+# ამწის გაფრთხილება ქეშში სტატუსს ემატება: „operational+crane“, „vessel+crane“
+CRANE_TAG = "+crane"
+
+
+def _crane_alert(output: dict, was_on: bool) -> bool:
+    """ამწის გაფრთხილება ჩართულია თუ არა შეტყობინებისთვის.
+
+    ირთვება, როცა მიმდინარე საათს crane_risk აქვს (როგორც პორტალზე).
+    ჩართული მოიხსნება მხოლოდ მაშინ, როცა მომდევნო 3 საათშიც არც crane_risk
+    და არც შეჩერებაა: 22.12-ს crane_risk 05–06, 10–12 სთ-ზე იყო, შუაში კი
+    ქრებოდა — ამის გარეშე ჯგუფს ყოველ ცვლილებაზე ახალი შეტყობინება მიდიოდა.
+    შეჩერებისას (🔴) გაფრთხილება ზედმეტია — სტატუსი ისედაც ამას ამბობს.
+    """
+    c = output.get("current") or {}
+    if c.get("status") == "suspended":
+        return False
+    if c.get("crane_risk"):
+        return True
+    if not was_on:
+        return False
+    fc = output.get("forecast") or []
+    idx = _current_hour_index(fc) if fc else 0
+    nxt = fc[idx + 1: idx + 1 + DIGEST_INTERVAL_HOURS]
+    return any(h.get("crane_risk") or h.get("status") == "suspended" for h in nxt)
+
+
 def send_failure_alert(message: str):
     """Pipeline-ის ჩავარდნისას ეგზავნება — სტატუსის cache-ზე არ არის დამოკიდებული,
     ყოველთვის იგზავნება, რომ მომხმარებელს არ დარჩეს შეუმჩნეველი 'ჩუმი' ჩავარდნა."""
@@ -2223,23 +2254,31 @@ def send_telegram(output: dict):
     # მიმდინარე საათის სტატუსი, არა 48სთ პროგნოზისა
     # (overall_status="warning" ითვლება, თუ პროგნოზში 1 warning-საათი მაინცაა —
     # ცვლისთვის უფრო რელევანტურია რა ხდება ახლა)
-    new_state  = _notify_state(output["current"])
     new_status = output["current"].get("status", "operational")
     old_status = _load_status_cache()
+    # ქეში: საბაზისო მდგომარეობა (+ „+crane“, თუ ამწის გაფრთხილება ჩართულია)
+    old_base, _, old_tag = old_status.partition("+")
+    old_crane = (old_tag == CRANE_TAG[1:])
+    new_base  = _notify_state(output["current"])
+    new_crane = _crane_alert(output, old_crane)
+    new_state = new_base + (CRANE_TAG if new_crane else "")
 
     if old_status == new_state:
         log.info(f"Telegram: სტატუსი უცვლელია ({new_state}) — შეტყობინება არ გაიგზავნა")
         _save_status_cache(new_state)
         return
 
-    if (old_status, new_state) not in NOTIFY_TRANSITIONS:
+    base_changed = old_base != new_base
+    if (old_crane == new_crane
+            and (not base_changed or (old_base, new_base) not in NOTIFY_TRANSITIONS)):
         _save_status_cache(new_state)
         return
 
     c   = output["current"]
     now = output["meta"]["last_update"]
     em  = STATUS_EMOJI[new_status]
-    head_em = VESSEL_RISK_EMOJI if new_state == RISK_STATE else em
+    head_em = (VESSEL_RISK_EMOJI
+               if new_base == RISK_STATE or (new_crane and new_status == "operational") else em)
 
     # ⚠ 2026-09-19: ძველი სტატუსი და ისარი მოხსნილია; Copernicus-ის
     #   სტრიქონი და „შეჩერება 48h“ — ასევე. ჭექა-ქუხილი რჩება.
@@ -2249,18 +2288,26 @@ def send_telegram(output: dict):
         if c.get("wave_estimated"):
             est = (" <i>(estimated — marine source unavailable)</i>" if en
                    else " <i>(შეფასება — საზღვაო წყარო მიუწვდომელია)</i>")
-        head = "Poti Port — status change" if en else "ფოთის პორტი — სტატუსის ცვლილება"
+        if base_changed:
+            head = "Poti Port — status change" if en else "ფოთის პორტი — სტატუსის ცვლილება"
+        else:   # შეიცვალა მხოლოდ ამწის გაფრთხილება
+            head = "Poti Port — warning" if en else "ფოთის პორტი — გაფრთხილება"
         st   = (STATUS_EN if en else STATUS_KA)[new_status]
         w_lbl, g_lbl, d_lbl, u = (("Wind", "gust", "dir", "m/s") if en
                                   else ("ქარი", "დაქროლვა", "მიმართ", "მ/წმ"))
         wv_lbl, p_lbl, m, sec = (("Wave", "period", "m", "s") if en
                                  else ("ტალღა", "პერიოდი", "მ", "წმ"))
         note = ""
-        if new_state == RISK_STATE:
-            note = f"⚠️ <b>{VESSEL_RISK_EN if en else VESSEL_RISK_KA}</b>\n"
-        elif old_status == RISK_STATE and new_state == "operational":
-            note = ("✅ Vessel manoeuvring warning lifted\n" if en
-                    else "✅ გემების მანევრირების გაფრთხილება მოხსნილია\n")
+        if new_crane:
+            note += f"⚠️ <b>{CRANE_RISK_EN if en else CRANE_RISK_KA}</b>\n"
+        if new_base == RISK_STATE:
+            note += f"⚠️ <b>{VESSEL_RISK_EN if en else VESSEL_RISK_KA}</b>\n"
+        elif old_base == RISK_STATE and new_base == "operational":
+            note += ("✅ Vessel manoeuvring warning lifted\n" if en
+                     else "✅ გემების მანევრირების გაფრთხილება მოხსნილია\n")
+        if old_crane and not new_crane and new_status != "suspended":
+            note += ("✅ Crane warning lifted\n" if en
+                     else "✅ ამწეების გაფრთხილება მოხსნილია\n")
         return (
             f"{head_em} <b>{head}</b>\n"
             f"{em} <b>{st}</b>\n"
@@ -2603,6 +2650,7 @@ def send_digest_telegram(output: dict):
             #   (HTML-ში <font>/style არ მუშაობს), ფერს წრე აჩვენებს.
             f"{em} <b>{'Status' if en else 'სტატუსი'}: {st}</b>\n"
             + (f"⚠️ {VESSEL_RISK_EN if en else VESSEL_RISK_KA}\n" if c.get("vessel_risk") else "")
+            + (f"⚠️ {CRANE_RISK_EN if en else CRANE_RISK_KA}\n" if c.get("crane_risk") else "")
             + f"─────────────────\n"
             f"💨 {'Wind' if en else 'ქარი'}: <b>{c['wind_speed']} {u}</b> | "
             f"{'gust' if en else 'დაქროლვა'}: <b>{c['wind_gusts']} {u}</b> | "
@@ -2897,6 +2945,7 @@ def send_shift_handover_telegram(output: dict):
     worst        = max(next_hours, key=lambda h: STATUS_SEVERITY.get(h.get("status"), 0))
     worst_status = worst.get("status")
     shift_vessel_risk = any(h.get("vessel_risk") for h in next_hours)
+    shift_crane_risk  = any(h.get("crane_risk") for h in next_hours)
     is_morning   = (shift_label == "დილის ცვლა")
 
     def _body(lang):
@@ -2922,6 +2971,9 @@ def send_shift_handover_telegram(output: dict):
         # ტალღის გაფრთხილება — მხოლოდ სტანდარტული რეჟიმის ცვლაში (სხვა დროს ზედმეტია)
         risk_line = (f"⚠️ {VESSEL_RISK_EN if en else VESSEL_RISK_KA}\n"
                      if worst_status == "operational" and shift_vessel_risk else "")
+        # ამწის გაფრთხილება — თუ ცვლაში შეჩერება ისედაც არ არის მოსალოდნელი
+        if shift_crane_risk and worst_status != "suspended":
+            risk_line += f"⚠️ {CRANE_RISK_EN if en else CRANE_RISK_KA}\n"
 
         shift_name = (("Morning shift" if is_morning else "Evening shift") if en else shift_label)
         temp_s = f"{max_temp}°C" if max_temp is not None else "--"
@@ -2972,7 +3024,8 @@ def send_shift_handover_telegram(output: dict):
             seg_end_h   = (seg_start_h + len(seg)) % 24
             seg_worst   = max(seg, key=lambda h: STATUS_SEVERITY.get(h.get("status"), 0))
             sem         = STATUS_EMOJI.get(seg_worst.get("status"), "✅")
-            if seg_worst.get("status") == "operational" and any(h.get("vessel_risk") for h in seg):
+            if seg_worst.get("status") == "operational" and any(
+                    h.get("vessel_risk") or h.get("crane_risk") for h in seg):
                 sem = VESSEL_RISK_EMOJI
             seg_gust    = max(h["wind_gusts"]  for h in seg)
             seg_wave    = max(h["wave_height"] for h in seg)
