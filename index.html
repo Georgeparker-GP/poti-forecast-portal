@@ -1647,6 +1647,13 @@ function statusLabel(c, st, eng) {
   return base;
 }
 
+// ⚠ 2026-12-24: გაფრთხილებები ენის მიხედვით. ბექენდი ორ სიას აგზავნის —
+//   alerts (ქართ.) და alerts_en; ძველ მონაცემში alerts_en არ არის → ქართული.
+function alertsFor(c, eng) {
+  const ka = c.alerts || [], en = c.alerts_en;
+  return (eng && Array.isArray(en) && en.length === ka.length) ? en : ka;
+}
+
 function computeStatus(h) {
   const w = h.wind_speed  || 0;
   const g = h.wind_gusts  || 0;
@@ -1980,7 +1987,7 @@ function render(d) {
   sb.className = 'status-bar '+st;
   document.getElementById('status-text').textContent = statusLabel(c, st, currentLang==='eng');
   const ai = document.getElementById('alert-items');
-  if (ai) ai.innerHTML = (c.alerts||[]).map(a=>`<span>▲ ${a}</span>`).join('');
+  if (ai) ai.innerHTML = alertsFor(c, currentLang==='eng').map(a=>`<span>▲ ${a}</span>`).join('');
 
   // ops panel — 2 panels: cranes & vessel maneuvering
   // (ბორნის ცალკე საფეხური მოხსნილია 2026-10-13 — ბორნები გემებთან ერთად იზღუდება)
@@ -2853,7 +2860,7 @@ function renderSignal(c, fcFuture){
   if (vEl) vEl.textContent = statusLabel(c, st, ENG);
   if (!wEl) return;
 
-  const a = c.alerts || [];
+  const a = alertsFor(c, ENG);
   if (a.length) { wEl.innerHTML = a.map(x => `▲ ${x}`).join(' &nbsp;·&nbsp; '); return; }
 
   // ზღვრამდე რამდენი საათია — პირველი საათი, სადაც სტატუსი გაუარესდება
