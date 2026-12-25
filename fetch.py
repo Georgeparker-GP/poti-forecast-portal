@@ -1247,17 +1247,22 @@ def compute_consensus(atmo_best, atmo_gfs, atmo_icon, atmo_ecmwf, marine, stormg
                     feels_like = src[i]["feels_like"]
                     break
 
+        alerts_en = []
         status, alerts = _compute_status(wind_speed, wind_gusts, wave_h,
-                                         visibility, visibility_min, crane_gust=crane_gust)
+                                         visibility, visibility_min, crane_gust=crane_gust,
+                                         en=alerts_en)
         crane_risk = crane_risk and status != "suspended"
         if crane_risk:
             alerts.append("შესაძლებელია ამწეების შეჩერება — ძლიერი აღმოსავლეთის ქარი "
                           "(მოდელები მას ხშირად ანაკლებენ)")
+            alerts_en.append("Crane suspension possible — strong east wind "
+                             "(models often underestimate it)")
         # ტალღის ყვითელი ზონა — მხოლოდ მაშინ, როცა გემები ჯერ არ არის შეზღუდული
         vessel_risk = bool(status == "operational"
                            and (wave_h or 0) >= THRESHOLDS["wave_vessel_warn"])
         if vessel_risk:
             alerts.append(VESSEL_RISK_KA)
+            alerts_en.append(VESSEL_RISK_EN)
 
         result.append({
             "time": atmo_best[i]["time"],
@@ -1302,6 +1307,7 @@ def compute_consensus(atmo_best, atmo_gfs, atmo_icon, atmo_ecmwf, marine, stormg
             "feels_like": round(feels_like, 1) if feels_like is not None else None,
             "status": status,
             "alerts": alerts,
+            "alerts_en": alerts_en,
             "wind_spread": _r(wind_spread, 2),
             "dir_agreement": round(dir_R, 2),
             "dir_fallback": dir_fallback,
@@ -2017,6 +2023,7 @@ STATUS_RANK = {"operational": 0, "barge": 1, "vessel": 2, "suspended": 3}
 
 
 WAVE_HOLD_KA = "ზღვა ჯერ არ დაწყნარებულა — ტალღის შეზღუდვა {exit} მ-მდე რჩება (ახლა {wave:.2f} მ)"
+WAVE_HOLD_EN = "Sea not yet calm — wave restriction holds until {exit} m (now {wave:.2f} m)"
 
 
 def _apply_wave_hysteresis(hours: list, seed: bool = False) -> list:
@@ -2042,6 +2049,8 @@ def _apply_wave_hysteresis(hours: list, seed: bool = False) -> list:
             h["vessel_risk"] = False
             h["alerts"] = [a for a in (h.get("alerts") or []) if a != VESSEL_RISK_KA]
             h["alerts"].append(WAVE_HOLD_KA.format(exit=leave, wave=w))
+            h["alerts_en"] = [a for a in (h.get("alerts_en") or []) if a != VESSEL_RISK_EN]
+            h["alerts_en"].append(WAVE_HOLD_EN.format(exit=leave, wave=w))
         held = restricted
     return hours
 
@@ -2065,7 +2074,7 @@ def _wave_hold_seed(hours: list) -> bool:
     return False
 
 
-def _compute_status(wind, gusts, wave, vis, vis_min=None, crane_gust=None):
+def _compute_status(wind, gusts, wave, vis, vis_min=None, crane_gust=None, en=None):
     """საოპერაციო სტატუსი — იდენტური index.html-ის computeStatus()-ისა.
 
     კრიტიკული: ორივე მხარემ ერთი და იგივე ვერდიქტი უნდა გამოიტანოს.
@@ -2075,7 +2084,11 @@ def _compute_status(wind, gusts, wave, vis, vis_min=None, crane_gust=None):
     ქარისთვის აღებულია max(სიჩქარე, დაქროლვა) — დაქროლვა თითქმის ყოველთვის
     მაღალია და სწორედ ის განსაზღვრავს ოპერაციულ რისკს.
     """
+    # ⚠ 2026-12-24: `en` — თუ სია გადმოეცა, იმავე გაფრთხილებები ინგლისურად
+    #   იწერება (ინგლისურ ვერსიაში ქართული ტექსტი ჩანდა). ქართული `alerts`
+    #   უცვლელია; ორივე სია ერთი და იმავე რიგითაა.
     alerts = []
+    _en = en if en is not None else []
     max_wind = max(wind or 0, gusts or 0)
     st = "operational"
 
@@ -2094,15 +2107,19 @@ def _compute_status(wind, gusts, wave, vis, vis_min=None, crane_gust=None):
     crane_10 = max(max_wind, crane_gust or 0)
     crane_wind = crane_10 * THRESHOLDS["crane_height_factor"]
     if crane_wind >= THRESHOLDS["wind_suspended"]:
+        _en.append(f"Gust {crane_10:.1f} m/s (≈{crane_wind:.1f} at crane height; "
+                   f"limit {THRESHOLDS['wind_suspended']})")
         alerts.append(f"ქარის აფეთქება: {crane_10:.1f} მ/წმ (ამწის სიმაღლეზე ≈{crane_wind:.1f}; "
                       f"ლიმიტი: {THRESHOLDS['wind_suspended']})")
         esc("suspended")
     elif max_wind >= THRESHOLDS["wind_vessel"]:
         alerts.append(f"ქარის აფეთქება: {max_wind:.1f} მ/წმ (გემების ლიმიტი: {THRESHOLDS['wind_vessel']})")
+        _en.append(f"Gust {max_wind:.1f} m/s (vessel limit {THRESHOLDS['wind_vessel']})")
         esc("vessel")
 
     if (wave or 0) >= THRESHOLDS["wave_height"]:
         alerts.append(f"ტალღის სიმაღლე: {wave:.2f} მ (გემების ლიმიტი: {THRESHOLDS['wave_height']})")
+        _en.append(f"Wave height {wave:.2f} m (vessel limit {THRESHOLDS['wave_height']})")
         esc("vessel")
 
     # ⚠ 2026-09-14: ნისლი ᲣᲐᲠᲔᲡ ᲬᲧᲐᲠᲝᲖᲔ მოწმდება და არა შეწონილ საშუალოზე.
@@ -2124,13 +2141,16 @@ def _compute_status(wind, gusts, wave, vis, vis_min=None, crane_gust=None):
     _vis_check = min(_vc) if _vc else None
     if _vis_check is not None and _vis_check <= THRESHOLDS["vis_vessel"]:
         _m = int(round(_vis_check * 1000))
-        _src = (f" უარეს წყაროზე (კონსენსუსი {vis:.1f} კმ)"
-                if vis is not None and _vis_check < vis else "")
+        _worse = vis is not None and _vis_check < vis
+        _src = f" უარეს წყაროზე (კონსენსუსი {vis:.1f} კმ)" if _worse else ""
+        _src_en = f" at worst source (consensus {vis:.1f} km)" if _worse else ""
         if _vis_check <= THRESHOLDS["vis_cranes"]:
             alerts.append(f"ხილვადობა: {_m} მ{_src} — ამწე ჩერდება")
+            _en.append(f"Visibility {_m} m{_src_en} — cranes stop")
             esc("suspended")
         else:
             alerts.append(f"ხილვადობა: {_m} მ{_src} — გემების მანევრირება შეზღუდულია")
+            _en.append(f"Visibility {_m} m{_src_en} — vessel manoeuvring restricted")
             esc("vessel")
 
     return st, alerts
@@ -3375,7 +3395,7 @@ def build_output(consensus, sources_used, daily=None, models_now=None):
             "wind_wave_height": 0,
             "water_temp": 0, "current_speed": 0, "air_temp": None,
             "feels_like": None,
-            "status": "operational", "alerts": [], "wave_restricted": False,
+            "status": "operational", "alerts": [], "alerts_en": [], "wave_restricted": False,
             "wind_spread": 0, "confidence": "unknown", "source_count": 0,
             "dir_agreement": 1.0, "dir_fallback": False,
             "precip_sources": 0,

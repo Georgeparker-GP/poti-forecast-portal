@@ -7,6 +7,7 @@ import email
 from datetime import datetime, timedelta
 import os
 import pathlib
+import re
 import sys
 import unittest
 from unittest import mock
@@ -960,6 +961,40 @@ class WaveHysteresisTest(unittest.TestCase):
                 assert fetch._wave_hold_seed(self._hours([1.9], "2026-12-16T23:00")) is False
             with mock.patch.object(fetch, "OUTPUT_FILE", os.path.join(d, "missing.json")):
                 assert fetch._wave_hold_seed(self._hours([1.9])) is False
+
+
+class AlertsEnglishTest(unittest.TestCase):
+    """ინგლისურ ვერსიაში გაფრთხილებები ინგლისურად — ქართული ასოს გარეშე."""
+
+    GEO = re.compile(r"[\u10A0-\u10FF]")
+
+    def _check(self, ka, en):
+        assert len(ka) == len(en) and ka, (ka, en)
+        assert not any(self.GEO.search(x) for x in en), en
+
+    def test_compute_status_all_alert_kinds(self):
+        for args, kw in [((10, 24.2, 0.4, 10.0), {"crane_gust": 24.2}),   # ამწე
+                         ((10, 17.5, 0.4, 10.0), {}),                     # გემები, ქარი
+                         ((5, 8.0, 2.3, 10.0), {}),                       # ტალღა
+                         ((5, 8.0, 0.4, 0.06), {}),                       # ნისლი, ამწე
+                         ((5, 8.0, 0.4, 5.0), {"vis_min": 0.12})]:        # ნისლი, უარესი წყარო
+            en = []
+            _, ka = fetch._compute_status(*args, en=en, **kw)
+            self._check(ka, en)
+        en = []
+        fetch._compute_status(10, 24.2, 0.4, 10.0, crane_gust=24.2, en=en)
+        assert en[0] == "Gust 24.2 m/s (≈26.4 at crane height; limit 21.5)"
+
+    def test_consensus_and_hysteresis_alerts_en(self):
+        src = _hours(1, wind_speed=4.0, wind_gusts=8.0, wind_direction=180.0,
+                     precipitation=0.0, visibility_km=10.0)
+        sea = _hours(1, wave_height=1.3, wave_period=5.0, wave_direction=270.0)
+        h = fetch.compute_consensus(src, None, None, None, sea, None, None, None)[0]
+        assert h["vessel_risk"] and h["alerts_en"] == [fetch.VESSEL_RISK_EN]
+        fetch._apply_wave_hysteresis([h], seed=True)
+        assert h["status"] == "vessel"
+        self._check(h["alerts"], h["alerts_en"])
+        assert h["alerts_en"][-1].startswith("Sea not yet calm")
 
 
 class EpisodesLogTest(unittest.TestCase):

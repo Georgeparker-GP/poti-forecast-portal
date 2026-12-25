@@ -363,6 +363,16 @@ main{position:relative;z-index:1;max-width:1300px;margin:0 auto;padding:20px 24p
 }
 .mx-val .u{font-size:12px;font-weight:400;color:var(--mu);letter-spacing:0;}
 .mx-sub{font-size:11px;color:var(--sb);margin-top:6px;line-height:1.4;min-height:15px;}
+/* ⚠ 2026-12-25: დაქროლვა — მეორე დიდი ციფრი. ამწის სტატუსს სწორედ ის
+   განსაზღვრავს, ადრე კი პატარა ქვესტრიქონში ჩანდა. ფერი — ზღვრის მიხედვით. */
+.mx-gust{display:flex;align-items:baseline;gap:7px;margin-top:9px;flex-wrap:wrap;}
+.mx-gust .g-lbl{font-size:12px;color:var(--mu);}
+.mx-gust .g-val{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;line-height:1;
+  letter-spacing:-0.02em;color:var(--text-strong);font-variant-numeric:tabular-nums;
+  display:inline-flex;align-items:baseline;gap:4px;}
+.mx-gust .g-val .u{font-size:11px;font-weight:400;color:var(--mu);letter-spacing:0;}
+.mx-gust.lvl-alert  .g-val{color:var(--txt-alert);}
+.mx-gust.lvl-danger .g-val{color:var(--txt-danger);}
 .mx-spark{display:block;width:100%;height:20px;margin-top:9px;overflow:visible;}
 /* ზღვართან სიახლოვე — ფონის თხელი ზოლი, არა ცალკე ელემენტი */
 .mx.lvl-warn  {background:color-mix(in srgb, var(--yw) 7%, transparent);}
@@ -1147,7 +1157,10 @@ table.rc .rp{font-size:9px;color:var(--mu);opacity:.6;margin-top:2px;
     <div class="mx" id="card-wind">
       <div class="mx-name" data-i18n="lbl_wind_s">ქარი</div>
       <div class="mx-val"><span id="c-wind">--</span><span class="u" data-i18n="u_ms">მ/წმ</span></div>
-      <div class="mx-sub"><span data-i18n="gusts_lbl">დაქროლვა:</span> <span id="c-gusts" class="mono">--</span></div>
+      <div class="mx-gust" id="c-gust-row">
+        <span class="g-lbl" data-i18n="gust_big">დაქროლვა</span>
+        <span class="g-val"><span id="c-gusts">--</span><span class="u" data-i18n="u_ms">მ/წმ</span></span>
+      </div>
       <div class="mx-sub" id="c-confidence" style="margin-top:3px"></div>
       <svg class="mx-spark" id="sp-wind" preserveAspectRatio="none"></svg>
     </div>
@@ -1647,6 +1660,13 @@ function statusLabel(c, st, eng) {
   return base;
 }
 
+// ⚠ 2026-12-24: გაფრთხილებები ენის მიხედვით. ბექენდი ორ სიას აგზავნის —
+//   alerts (ქართ.) და alerts_en; ძველ მონაცემში alerts_en არ არის → ქართული.
+function alertsFor(c, eng) {
+  const ka = c.alerts || [], en = c.alerts_en;
+  return (eng && Array.isArray(en) && en.length === ka.length) ? en : ka;
+}
+
 function computeStatus(h) {
   const w = h.wind_speed  || 0;
   const g = h.wind_gusts  || 0;
@@ -1980,7 +2000,7 @@ function render(d) {
   sb.className = 'status-bar '+st;
   document.getElementById('status-text').textContent = statusLabel(c, st, currentLang==='eng');
   const ai = document.getElementById('alert-items');
-  if (ai) ai.innerHTML = (c.alerts||[]).map(a=>`<span>▲ ${a}</span>`).join('');
+  if (ai) ai.innerHTML = alertsFor(c, currentLang==='eng').map(a=>`<span>▲ ${a}</span>`).join('');
 
   // ops panel — 2 panels: cranes & vessel maneuvering
   // (ბორნის ცალკე საფეხური მოხსნილია 2026-10-13 — ბორნები გემებთან ერთად იზღუდება)
@@ -2052,6 +2072,9 @@ function render(d) {
   setCard('card-wind','c-wind', c.wind_speed,
     w>=THR.suspWind?'danger': w>=THR.vessel?'alert':'ok');
   document.getElementById('c-gusts').textContent = fmt(c.wind_gusts);
+  const _gr = document.getElementById('c-gust-row');
+  if (_gr) _gr.className = 'mx-gust lvl-' + (craneWind(c) >= THR.suspWind ? 'danger'
+                                          : (c.wind_gusts||0) >= THR.vessel ? 'alert' : 'ok');
   // კალიბრაცია გამჭვირვალედ: ნედლი მოდელური დაქროლვა და კოეფიციენტი
   // ⚠ 2026-10-26: კოეფიციენტი საათის მონაცემიდან (×1.3, დასავლეთზე ×1.47 ან აღმოსავლეთის
   //   ძლიერ ქარზე ×1.4); საშუალო ქარიც იმავე კოეფიციენტით მრავლდება.
@@ -2853,7 +2876,7 @@ function renderSignal(c, fcFuture){
   if (vEl) vEl.textContent = statusLabel(c, st, ENG);
   if (!wEl) return;
 
-  const a = c.alerts || [];
+  const a = alertsFor(c, ENG);
   if (a.length) { wEl.innerHTML = a.map(x => `▲ ${x}`).join(' &nbsp;·&nbsp; '); return; }
 
   // ზღვრამდე რამდენი საათია — პირველი საათი, სადაც სტატუსი გაუარესდება
@@ -2966,6 +2989,7 @@ const I18N = {
   lbl_vis:       {geo:'ხილვადობა', eng:'Visibility'},
   vis_sub:       {geo:'ნისლი: გემები 150 მ · ამწე 80 მ', eng:'Fog: vessels 150 m · cranes 80 m'},
   gusts_lbl:     {geo:'დაქროლვა:', eng:'Gusts:'},
+  gust_big:      {geo:'დაქროლვა', eng:'Gusts'},
   lbl_compass:   {geo:'ქარის მიმართულება', eng:'Wind Direction'},
   compass_conv:  {geo:'მეტეოროლ. კონვ.', eng:'Meteorol. conv.'},
   compass_from:  {geo:'საიდან ქრის ქარი', eng:'wind FROM direction'},
