@@ -3,8 +3,8 @@
     "location": "ფოთის პორტი",
     "lat": 42.15,
     "lon": 41.67,
-    "last_update": "2026-12-26 10:07",
-    "next_update": "2026-12-26 11:07",
+    "last_update": "2026-12-26 11:07",
+    "next_update": "2026-12-26 12:07",
     "sources_used": [
       "Open-Meteo/best_match",
       "Open-Meteo/GFS",
@@ -39,36 +39,36 @@
     }
   },
   "current": {
-    "time": "2026-12-26T10:00",
-    "wind_speed": 7.65,
-    "wind_speed_raw": 5.89,
-    "wind_gusts": 11.7,
-    "wind_gusts_raw": 9.0,
+    "time": "2026-12-26T11:00",
+    "wind_speed": 6.17,
+    "wind_speed_raw": 4.75,
+    "wind_gusts": 10.92,
+    "wind_gusts_raw": 8.4,
     "crane_risk": false,
     "vessel_risk": false,
-    "wind_direction": 83.0,
+    "wind_direction": 78.0,
     "wave_height": 0.15,
     "precipitation": 0.0,
-    "wave_height_raw": 0.38,
+    "wave_height_raw": 0.37,
     "wave_factor": 0.4,
     "precip_type": null,
-    "crane_gust": 11.7,
-    "visibility_km": 39.84,
-    "wave_period": 2.4,
-    "wave_direction": 87.0,
+    "crane_gust": 10.92,
+    "visibility_km": 42.06,
+    "wave_period": 2.35,
+    "wave_direction": 88.0,
     "swell_height": 0.23,
-    "swell_period": 2.75,
-    "swell_direction": 99.0,
-    "wind_wave_height": 0.14,
-    "water_temp": 12.7,
-    "current_speed": 0.09,
-    "air_temp": 12.7,
-    "feels_like": 8.2,
+    "swell_period": 2.6,
+    "swell_direction": 94.0,
+    "wind_wave_height": 0.1,
+    "water_temp": 12.72,
+    "current_speed": 0.1,
+    "air_temp": 13.7,
+    "feels_like": 9.3,
     "status": "operational",
     "alerts": [],
     "alerts_en": [],
     "wave_restricted": false,
-    "wind_spread": 0.83,
+    "wind_spread": 0.78,
     "confidence": "high",
     "source_count": 3,
     "dir_agreement": 1.0,
@@ -78,20 +78,20 @@
     "precip_agreement": 0,
     "wave_estimated": false,
     "gust_estimated": false,
-    "wave_max": 0.31,
-    "wave_min": 0.08,
+    "wave_max": 0.27,
+    "wave_min": 0.07,
     "wave_sources": 5,
-    "wave_copernicus": 0.11,
-    "visibility_min": 24.14,
+    "wave_copernicus": 0.1,
+    "visibility_min": 24.13,
     "vis_estimated": false,
     "humidity": 54.0,
-    "dew_point": 3.2,
-    "pressure": 1016.4,
+    "dew_point": 4.1,
+    "pressure": 1016.2,
     "thunderstorm": false
   },
   "summary_24h": {
-    "window_start": "2026-12-26T10:00",
-    "window_end": "2026-12-27T09:00",
+    "window_start": "2026-12-26T11:00",
+    "window_end": "2026-12-27T10:00",
     "window_hours": 24,
     "max_wave_height": 0.79,
     "max_wind_gusts": 12.09,
@@ -4018,64 +4018,64 @@
   ],
   "models_now": {
     "best": {
-      "w": 5.89,
-      "g": 9.0,
-      "d": 80.0,
+      "w": 5.66,
+      "g": 8.4,
+      "d": 82.0,
       "p": 0.0,
-      "t": 12.7,
-      "v": 49.86
+      "t": 13.7,
+      "v": 53.5
     },
     "gfs": {
-      "w": 8.47,
-      "g": 4.8,
-      "d": 83.0,
+      "w": 7.44,
+      "g": 3.9,
+      "d": 84.0,
       "p": 0.0,
-      "t": 10.4,
+      "t": 11.0,
       "v": 24.14
     },
     "icon_eu": {
-      "w": 5.89,
-      "g": 9.0,
-      "d": 80.0,
-      "p": 0.0,
-      "t": 12.7
-    },
-    "ecmwf": {
-      "w": 5.2,
-      "g": 7.7,
+      "w": 5.66,
+      "g": 8.4,
       "d": 82.0,
       "p": 0.0,
-      "t": 12.9,
-      "v": 49.86
+      "t": 13.7
+    },
+    "ecmwf": {
+      "w": 3.98,
+      "g": 6.9,
+      "d": 78.0,
+      "p": 0.0,
+      "t": 14.0,
+      "v": 53.5
     },
     "yr_no": {
-      "w": 7.2,
-      "g": 9.0,
-      "d": 86.1,
+      "w": 5.6,
+      "g": 7.0,
+      "d": 77.1,
       "p": 0.0,
       "v": 10.0
     },
     "marine": {
-      "wave": 0.2,
-      "per": 2.4,
+      "wave": 0.18,
+      "per": 2.35,
       "sw": 0.1,
-      "sw_p": 2.5,
-      "ww": 0.14
+      "sw_p": 2.3,
+      "ww": 0.1
     },
     "stormglass": {
       "wave": 0.61,
-      "w": 6.5,
-      "v": 24.14
+      "w": 5.51,
+      "v": 24.13
     },
     "copernicus": {
-      "wave": 0.28,
-      "per": 2.01,
-      "dir": 99.2,
-      "sw": 0.07,
+      "wave": 0.26,
+      "per": 2.02,
+      "dir": 107.59,
+      "sw": 0.08,
       "sw2": 0.0,
-      "max": 0.3,
-      "crest": 0.16,
-      "kul": 0.33
+      "max": 0.25,
+      "crest": 0.14,
+      "kul": 0.28
     },
     "wave_models": {
       "ewam": {
@@ -4083,14 +4083,14 @@
         "per": 1.75,
         "dir": 80.0,
         "sw": 0.0,
-        "sw_p": 2.5
+        "sw_p": 2.45
       },
       "gwam": {
-        "wave": 0.78,
-        "per": 3.75,
-        "dir": 97.0,
-        "sw": 0.02,
-        "sw_p": 4.35
+        "wave": 0.68,
+        "per": 3.6,
+        "dir": 96.0,
+        "sw": 0.14,
+        "sw_p": 4.25
       }
     }
   }
