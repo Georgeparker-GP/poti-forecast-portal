@@ -48463,9 +48463,54 @@
         "wind_overlap": "4/4",
         "wave_overlap": "4/4"
       }
+    },
+    {
+      "ingested_at": "2026-12-28 02:07",
+      "source_file": "საშტორმო_გაფრთხილება_ფოთი_№_14.10917_28.12.2026წ._02.15_სთ..pdf",
+      "type": "storm_warning",
+      "poti": {
+        "wind_range": [
+          13.0,
+          17.0
+        ],
+        "wind_dir_txt": "E",
+        "wave_cm": [
+          29.0,
+          42.0
+        ]
+      },
+      "bulletin_no": "14/10917",
+      "issued": "28.12.26 წ. 02:15",
+      "forecast": {
+        "sea_state": 2.0,
+        "wave_cm": [
+          29.0,
+          42.0
+        ]
+      },
+      "text_eng": "In the area of Poti-Kulevi Easterly wind intensification will be remained in 8-13 m/sec. with occasionall gus 15-20 m/sec. A.W. Poti: E 13-17 m/sec. Sea 2 (w.h. 29-42 cm.) Kulevi - E 8-11 m/sec.",
+      "phenomena": [
+        "wind",
+        "sea"
+      ],
+      "date": "28/12/2026",
+      "time": "02:15",
+      "bulletin_no_source": "pdf",
+      "vs_portal": {
+        "wind_mta": 17.0,
+        "wind_portal": 13.39,
+        "wind_portal_raw": 10.3,
+        "wind_delta": 3.61,
+        "wave_mta": 0.35,
+        "wave_portal": 0.54,
+        "wave_portal_raw": 0.39,
+        "wave_delta": -0.19
+      },
+      "portal_time": "2026-12-28T02:00",
+      "portal_hour_exact": true
     }
   ],
-  "last_ingest": "2026-12-27 22:07",
+  "last_ingest": "2026-12-28 02:07",
   "storm_windows": [
     {
       "warning": "14/6882",
@@ -48789,12 +48834,14 @@
       "cancel": "14/10906",
       "issued": "2026-12-27T04:15",
       "cancelled": "2026-12-27T13:10",
-      "duration_h": 8.9,
-      "portal_hours": 9,
-      "portal_statuses": {
-        "operational": 9
-      },
-      "calm_tail_h": 9
+      "duration_h": 8.9
+    },
+    {
+      "warning": "14/10917",
+      "cancel": null,
+      "issued": "2026-12-28T02:15",
+      "cancelled": null,
+      "open": true
     }
   ]
 }
