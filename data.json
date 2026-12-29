@@ -3,8 +3,8 @@
     "location": "ფოთის პორტი",
     "lat": 42.15,
     "lon": 41.67,
-    "last_update": "2026-12-29 04:07",
-    "next_update": "2026-12-29 05:07",
+    "last_update": "2026-12-29 05:07",
+    "next_update": "2026-12-29 06:07",
     "sources_used": [
       "Open-Meteo/best_match",
       "Open-Meteo/GFS",
@@ -39,63 +39,63 @@
     }
   },
   "current": {
-    "time": "2026-12-29T04:00",
-    "wind_speed": 3.74,
-    "wind_speed_raw": 2.88,
-    "wind_gusts": 6.11,
-    "wind_gusts_raw": 4.7,
+    "time": "2026-12-29T05:00",
+    "wind_speed": 6.74,
+    "wind_speed_raw": 5.19,
+    "wind_gusts": 8.19,
+    "wind_gusts_raw": 6.3,
     "crane_risk": false,
     "vessel_risk": false,
-    "wind_direction": 133.0,
-    "wave_height": 0.34,
-    "precipitation": 0.2,
-    "wave_height_raw": 0.25,
+    "wind_direction": 181.0,
+    "wave_height": 0.42,
+    "precipitation": 0.1,
+    "wave_height_raw": 0.3,
     "wave_factor": 1.4,
     "precip_type": "rain",
-    "crane_gust": 6.11,
-    "visibility_km": 21.93,
-    "wave_period": 4.15,
-    "wave_direction": 302.0,
-    "swell_height": 0.3,
-    "swell_period": 2.59,
-    "swell_direction": 284.0,
-    "wind_wave_height": 0.02,
+    "crane_gust": 8.19,
+    "visibility_km": 10.67,
+    "wave_period": 3.95,
+    "wave_direction": 275.0,
+    "swell_height": 0.29,
+    "swell_period": 2.64,
+    "swell_direction": 258.0,
+    "wind_wave_height": 0.08,
     "water_temp": 12.68,
     "current_speed": 0.03,
-    "air_temp": 11.0,
-    "feels_like": 9.0,
+    "air_temp": 12.1,
+    "feels_like": 10.2,
     "status": "operational",
     "alerts": [],
     "alerts_en": [],
     "wave_restricted": false,
-    "wind_spread": 0.89,
+    "wind_spread": 1.24,
     "confidence": "high",
     "source_count": 3,
-    "dir_agreement": 0.98,
+    "dir_agreement": 0.99,
     "dir_fallback": false,
     "precip_sources": 2,
     "precip_total": 5,
     "precip_agreement": 38,
     "wave_estimated": false,
     "gust_estimated": false,
-    "wave_max": 0.49,
-    "wave_min": 0.11,
+    "wave_max": 0.62,
+    "wave_min": 0.2,
     "wave_sources": 5,
-    "wave_copernicus": 0.49,
-    "visibility_min": 20.52,
+    "wave_copernicus": 0.62,
+    "visibility_min": 2.26,
     "vis_estimated": false,
-    "humidity": 78.0,
-    "dew_point": 7.8,
-    "pressure": 1012.4,
+    "humidity": 86.0,
+    "dew_point": 10.2,
+    "pressure": 1012.3,
     "thunderstorm": false
   },
   "summary_24h": {
-    "window_start": "2026-12-29T04:00",
-    "window_end": "2026-12-30T03:00",
+    "window_start": "2026-12-29T05:00",
+    "window_end": "2026-12-30T04:00",
     "window_hours": 24,
     "max_wave_height": 0.69,
     "max_wind_gusts": 15.86,
-    "total_precip_24h": 6.3,
+    "total_precip_24h": 6.8,
     "max_precip_rate": 0.7,
     "rain_hours": 21,
     "min_visibility": 9.89,
@@ -109,48 +109,70 @@
     "overall_status": "vessel"
   },
   "mta_advisory": {
+    "kind": "storm",
     "notes": [
+      "საშტორმო გაფრთხილება: ქარი, ღელვა",
+      "ქარი 9–14 მ/წმ, დაქროლვა 17–20",
+      "ტალღა 70–250 სმ",
       "დღე — პროგნოზით დაქროლვა 15–18 მ/წმ (ქარი 8-13); ნალექი: დროგამოშვებით წვიმა; ღამის მე 2 ნახ-დან 60-125/90-160; ღამის დასაწყისში უმნიშვნელო ნალექი",
       "ღამე — პროგნოზით დაქროლვა 15–18 მ/წმ (ქარი 8-13); ნალექი: დროგამოშვებით წვიმა; ღამის მე 2 ნახ-დან 60-125/90-145; ღამის დასაწყისში უმნიშვნელო ნალექი"
     ],
     "notes_eng": [
+      "Storm warning: wind, sea",
+      "wind 9–14 m/s, gusts 17–20",
+      "waves 70–250 cm",
       "Day — forecast gusts 15–18 m/s (wind 8-13); precipitation: occasional rain; From the second half of the night 3/3-4(60-125/90-160; At the beginning of the night no significant precipitation",
       "Night — forecast gusts 15–18 m/s (wind 8-13); precipitation: occasional rain; From the second half of the night 3/3-4(60-125/90-145; At the beginning of the night no significant precipitation"
     ],
-    "bulletin": "WF14/10952",
-    "valid": "28/12/2026 წ. 22:00 სთ-დან 29/12/2026 წ. 10:00 სთ-მდე",
-    "valid_until": "2026-12-29 10:00",
-    "periods": {
-      "day": {
-        "wind": "8–13",
-        "gust": [
-          15.0,
-          18.0
-        ],
-        "wave_m": "0.2–0.5 / 0.4–0.85",
-        "sea_state": "2/2–3",
-        "vis_miles": "5–10/2–5",
-        "precip": "დროგამოშვებით წვიმა",
-        "precip_eng": "Occasional rain",
-        "cloud": "მოღრუბლული",
-        "cloud_eng": "Cloudy"
+    "bulletin": "14/10960",
+    "issued": "2026-12-29 04:45",
+    "valid_until": "2026-12-29 23:59",
+    "source": "MTA",
+    "n_storm_notes": 3,
+    "forecast": {
+      "notes": [
+        "დღე — პროგნოზით დაქროლვა 15–18 მ/წმ (ქარი 8-13); ნალექი: დროგამოშვებით წვიმა; ღამის მე 2 ნახ-დან 60-125/90-160; ღამის დასაწყისში უმნიშვნელო ნალექი",
+        "ღამე — პროგნოზით დაქროლვა 15–18 მ/წმ (ქარი 8-13); ნალექი: დროგამოშვებით წვიმა; ღამის მე 2 ნახ-დან 60-125/90-145; ღამის დასაწყისში უმნიშვნელო ნალექი"
+      ],
+      "notes_eng": [
+        "Day — forecast gusts 15–18 m/s (wind 8-13); precipitation: occasional rain; From the second half of the night 3/3-4(60-125/90-160; At the beginning of the night no significant precipitation",
+        "Night — forecast gusts 15–18 m/s (wind 8-13); precipitation: occasional rain; From the second half of the night 3/3-4(60-125/90-145; At the beginning of the night no significant precipitation"
+      ],
+      "bulletin": "WF14/10952",
+      "valid": "28/12/2026 წ. 22:00 სთ-დან 29/12/2026 წ. 10:00 სთ-მდე",
+      "valid_until": "2026-12-29 10:00",
+      "periods": {
+        "day": {
+          "wind": "8–13",
+          "gust": [
+            15.0,
+            18.0
+          ],
+          "wave_m": "0.2–0.5 / 0.4–0.85",
+          "sea_state": "2/2–3",
+          "vis_miles": "5–10/2–5",
+          "precip": "დროგამოშვებით წვიმა",
+          "precip_eng": "Occasional rain",
+          "cloud": "მოღრუბლული",
+          "cloud_eng": "Cloudy"
+        },
+        "night": {
+          "wind": "8–13",
+          "gust": [
+            15.0,
+            18.0
+          ],
+          "wave_m": "0.2–0.5 / 0.4–0.85",
+          "sea_state": "2/2–3",
+          "vis_miles": "5–10/2–5",
+          "precip": "დროგამოშვებით წვიმა",
+          "precip_eng": "Occasional rain",
+          "cloud": "მოღრუბლული",
+          "cloud_eng": "Cloudy"
+        }
       },
-      "night": {
-        "wind": "8–13",
-        "gust": [
-          15.0,
-          18.0
-        ],
-        "wave_m": "0.2–0.5 / 0.4–0.85",
-        "sea_state": "2/2–3",
-        "vis_miles": "5–10/2–5",
-        "precip": "დროგამოშვებით წვიმა",
-        "precip_eng": "Occasional rain",
-        "cloud": "მოღრუბლული",
-        "cloud_eng": "Cloudy"
-      }
-    },
-    "source": "MTA"
+      "source": "MTA"
+    }
   },
   "forecast": [
     {
@@ -259,14 +281,14 @@
     },
     {
       "time": "2026-12-29T02:00",
-      "wind_speed": 5.06,
-      "wind_speed_raw": 3.89,
+      "wind_speed": 4.7,
+      "wind_speed_raw": 3.62,
       "wind_gusts": 8.71,
       "wind_gusts_raw": 6.7,
       "crane_gust": 8.71,
       "crane_risk": false,
       "vessel_risk": false,
-      "wind_direction": 84.0,
+      "wind_direction": 85.0,
       "precipitation": 0.0,
       "precip_sources": 0,
       "precip_type": null,
@@ -301,29 +323,29 @@
       "status": "operational",
       "alerts": [],
       "alerts_en": [],
-      "wind_spread": 0.73,
-      "dir_agreement": 0.91,
+      "wind_spread": 0.53,
+      "dir_agreement": 0.88,
       "dir_fallback": false,
       "confidence": "high",
-      "source_count": 3,
+      "source_count": 2,
       "wind_pool": "elite",
       "wave_restricted": false
     },
     {
       "time": "2026-12-29T03:00",
-      "wind_speed": 4.54,
-      "wind_speed_raw": 3.49,
+      "wind_speed": 3.84,
+      "wind_speed_raw": 2.96,
       "wind_gusts": 7.41,
       "wind_gusts_raw": 5.7,
       "crane_gust": 7.41,
       "crane_risk": false,
       "vessel_risk": false,
-      "wind_direction": 99.0,
-      "precipitation": 0.2,
-      "precip_sources": 4,
+      "wind_direction": 95.0,
+      "precipitation": 0.1,
+      "precip_sources": 3,
       "precip_type": "rain",
-      "precip_total": 5,
-      "precip_agreement": 70,
+      "precip_total": 4,
+      "precip_agreement": 64,
       "visibility_km": 36.68,
       "visibility_min": 24.13,
       "humidity": 75.0,
@@ -353,11 +375,11 @@
       "status": "operational",
       "alerts": [],
       "alerts_en": [],
-      "wind_spread": 1.2,
+      "wind_spread": 0.67,
       "dir_agreement": 0.94,
       "dir_fallback": false,
       "confidence": "high",
-      "source_count": 3,
+      "source_count": 2,
       "wind_pool": "elite",
       "wave_restricted": false
     },
@@ -374,8 +396,8 @@
       "precipitation": 0.2,
       "precip_sources": 2,
       "precip_type": "rain",
-      "precip_total": 5,
-      "precip_agreement": 38,
+      "precip_total": 4,
+      "precip_agreement": 45,
       "visibility_km": 21.93,
       "visibility_min": 20.52,
       "humidity": 78.0,
@@ -3818,7 +3840,7 @@
       "crane_gust": 8.32,
       "crane_risk": false,
       "vessel_risk": false,
-      "wind_direction": 181.0,
+      "wind_direction": 191.0,
       "precipitation": 0.1,
       "precip_sources": 1,
       "precip_type": "rain",
@@ -3854,7 +3876,7 @@
       "alerts": [],
       "alerts_en": [],
       "wind_spread": 1.42,
-      "dir_agreement": 0.92,
+      "dir_agreement": 0.98,
       "dir_fallback": false,
       "confidence": "high",
       "source_count": 3,
@@ -4039,79 +4061,79 @@
   ],
   "models_now": {
     "best": {
-      "w": 2.77,
-      "g": 4.2,
-      "d": 131.0,
-      "p": 0.2,
-      "t": 11.0,
-      "v": 20.52
+      "w": 4.2,
+      "g": 6.3,
+      "d": 177.0,
+      "p": 0.1,
+      "t": 12.1,
+      "v": 2.26
     },
     "gfs": {
-      "w": 8.22,
-      "g": 7.9,
-      "d": 193.0,
+      "w": 7.31,
+      "g": 7.7,
+      "d": 199.0,
       "p": 0.0,
-      "t": 11.8,
+      "t": 11.7,
       "v": 24.14
     },
     "icon_eu": {
-      "w": 2.77,
-      "g": 4.2,
-      "d": 131.0,
-      "p": 0.2,
-      "t": 11.0
+      "w": 4.2,
+      "g": 6.3,
+      "d": 177.0,
+      "p": 0.1,
+      "t": 12.1
     },
     "ecmwf": {
-      "w": 2.18,
-      "g": 4.7,
-      "d": 143.0,
+      "w": 4.6,
+      "g": 5.1,
+      "d": 188.0,
       "p": 0.0,
-      "t": 12.5,
-      "v": 20.52
+      "t": 13.2,
+      "v": 2.26
     },
     "yr_no": {
-      "w": 4.3,
-      "g": 5.38,
-      "d": 114.5,
+      "w": 7.0,
+      "g": 8.75,
+      "d": 169.9,
       "p": 0.0,
       "v": 10.0
     },
     "marine": {
-      "wave": 0.2,
-      "per": 4.15,
-      "sw": 0.14,
-      "sw_p": 4.8,
-      "ww": 0.02
+      "wave": 0.26,
+      "per": 3.95,
+      "sw": 0.18,
+      "sw_p": 4.2,
+      "ww": 0.08
     },
     "stormglass": {
-      "wave": 0.3,
-      "w": 3.2,
-      "v": 24.13
+      "wave": 0.35,
+      "w": 2.98,
+      "v": 23.6
     },
     "copernicus": {
-      "wave": 0.35,
-      "per": 3.85,
-      "dir": 207.71,
-      "sw": 0.23,
+      "wave": 0.44,
+      "per": 3.84,
+      "dir": 202.41,
+      "sw": 0.32,
       "sw2": 0.1,
-      "max": 0.42,
-      "crest": 0.24,
-      "kul": 0.25
+      "max": 0.56,
+      "crest": 0.32,
+      "kul": 0.34
     },
     "wave_models": {
       "ewam": {
-        "wave": 0.08,
-        "per": 3.45,
-        "dir": 301.0,
-        "sw": 0.08,
-        "sw_p": 3.45
+        "wave": 0.14,
+        "per": 2.05,
+        "dir": 227.0,
+        "sw": 0.06,
+        "sw_p": 3.55
       },
       "gwam": {
         "wave": 0.18,
-        "per": 3.3,
-        "dir": 325.0,
+        "per": 3.25,
+        "dir": 310.0,
         "sw": 0.18,
-        "sw_p": 3.3
+        "sw_p": 3.25
       }
     }
   }
