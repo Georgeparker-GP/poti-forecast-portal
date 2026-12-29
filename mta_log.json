@@ -49366,9 +49366,176 @@
       },
       "portal_time": "2026-12-29T16:00",
       "portal_hour_exact": true
+    },
+    {
+      "ingested_at": "2026-12-29 22:07",
+      "source_file": "საღამოს_ამინდის_პროგნოზი_ფოთი_WF_14.10979_29.12.26_22.00_სთ..pdf",
+      "type": "forecast",
+      "poti": {
+        "day": {
+          "wind_speed": "5-10",
+          "gust": [
+            10.0,
+            15.0
+          ],
+          "wave_cm": "30-85/100-230",
+          "sea_state": "2-3/3-4",
+          "vis_miles": "5-10/2-5",
+          "cloud": "მოღრუბლული\nCloudy",
+          "precip": "დროგამოშვებით წვიმა\nOccasional rain",
+          "precip_note": "ღამის დასაწყისში ბურუსი Mist at the beginning of the night."
+        },
+        "night": {
+          "wind_speed": "5-10",
+          "gust": [
+            10.0,
+            15.0
+          ],
+          "wave_cm": "30-85/100-230",
+          "sea_state": "2-3/3-4",
+          "vis_miles": "5-10/2-5",
+          "cloud": "მოღრუბლული\nCloudy",
+          "precip": "დროგამოშვებით წვიმა\nOccasional rain",
+          "precip_note": "ღამის დასაწყისში ბურუსი Mist at the beginning of the night."
+        }
+      },
+      "valid": "30/12/2026 წ. 22:00 სთ-დან 31/12/2026 წ. 10:00 სთ-მდე",
+      "bulletin_no": "WF14/10979",
+      "bulletin_no_source": "filename",
+      "vs_portal_forecast": {
+        "issued": "2026-12-30 22:00",
+        "blocks": [
+          {
+            "block": "day1",
+            "window": "2026-12-31T10:00 → 16:00",
+            "portal_hours": 6,
+            "wind": {
+              "mta": [
+                5.0,
+                10.0
+              ],
+              "portal": [
+                3.44,
+                5.82
+              ],
+              "overlap": true,
+              "max_delta": 4.18,
+              "mid_delta": 2.87
+            },
+            "wave": {
+              "mta": [
+                0.3,
+                0.85
+              ],
+              "portal": [
+                0.9,
+                1.07
+              ],
+              "overlap": false,
+              "max_delta": -0.22,
+              "mid_delta": -0.41
+            }
+          },
+          {
+            "block": "day2",
+            "window": "2026-12-31T16:00 → 22:00",
+            "portal_hours": 6,
+            "wind": {
+              "mta": [
+                5.0,
+                10.0
+              ],
+              "portal": [
+                3.26,
+                5.0
+              ],
+              "overlap": true,
+              "max_delta": 5.0,
+              "mid_delta": 3.37
+            },
+            "wave": {
+              "mta": [
+                1.0,
+                2.3
+              ],
+              "portal": [
+                0.67,
+                0.86
+              ],
+              "overlap": false,
+              "max_delta": 1.44,
+              "mid_delta": 0.88
+            }
+          },
+          {
+            "block": "night1",
+            "window": "2026-12-30T22:00 → 04:00",
+            "portal_hours": 6,
+            "wind": {
+              "mta": [
+                5.0,
+                10.0
+              ],
+              "portal": [
+                4.64,
+                7.9
+              ],
+              "overlap": true,
+              "max_delta": 2.1,
+              "mid_delta": 1.23
+            },
+            "wave": {
+              "mta": [
+                0.3,
+                0.85
+              ],
+              "portal": [
+                1.34,
+                1.39
+              ],
+              "overlap": false,
+              "max_delta": -0.54,
+              "mid_delta": -0.79
+            }
+          },
+          {
+            "block": "night2",
+            "window": "2026-12-31T04:00 → 10:00",
+            "portal_hours": 6,
+            "wind": {
+              "mta": [
+                5.0,
+                10.0
+              ],
+              "portal": [
+                2.72,
+                4.97
+              ],
+              "overlap": false,
+              "max_delta": 5.03,
+              "mid_delta": 3.66
+            },
+            "wave": {
+              "mta": [
+                1.0,
+                2.3
+              ],
+              "portal": [
+                1.12,
+                1.32
+              ],
+              "overlap": true,
+              "max_delta": 0.98,
+              "mid_delta": 0.43
+            }
+          }
+        ],
+        "wind_overlap": "3/4",
+        "wave_overlap": "1/4"
+      }
     }
   ],
-  "last_ingest": "2026-12-29 17:07",
+  "last_ingest": "2026-12-29 22:07",
   "storm_windows": [
     {
       "warning": "14/6882",
