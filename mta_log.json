@@ -49267,9 +49267,108 @@
         "wind_overlap": "2/4",
         "wave_overlap": "1/4"
       }
+    },
+    {
+      "ingested_at": "2026-12-29 17:07",
+      "source_file": "საშტორმო_გაფრთხილება_ფოთი_№_14.10960_გაუქმება_29.12.2026წ._16.40_სთ..pdf",
+      "type": "storm_cancel",
+      "poti": {
+        "wind_avg": 3.0,
+        "wind_max": 4.0,
+        "wind_dir_txt": "S",
+        "wind_dir": 180.0
+      },
+      "kulevi": {
+        "wind_avg": 3.0,
+        "wind_max": 4.0,
+        "wind_dir_txt": "S",
+        "wind_dir": 180.0
+      },
+      "has_cancel_text": true,
+      "bulletin_no": "14/10973",
+      "area": "poti",
+      "cancels": "14/10960",
+      "cancels_all": [
+        "14/10960"
+      ],
+      "date": "29/12/2026",
+      "time": "16:40",
+      "text_eng": "N14/10960 CANCELLATION The storm warning 14/10960 in the area of Poti-Kulevi is canceled. A.W. : (Poti ) -Wind S- 3-4 m/s. (Kulevi )- Wind S 3-4 m/s.",
+      "bulletin_no_source": "pdf",
+      "vs_portal": {
+        "wind_mta": 4.0,
+        "wind_portal": 9.11,
+        "wind_portal_raw": 6.2,
+        "wind_delta": -5.11,
+        "wind_avg_mta": 3.0,
+        "wind_avg_portal": 5.71,
+        "wind_avg_portal_raw": 3.89,
+        "wind_avg_delta": -2.71,
+        "dir_mta": 180.0,
+        "dir_portal": 238.0,
+        "dir_delta": 58.0
+      },
+      "portal_time": "2026-12-29T16:00",
+      "portal_hour_exact": true
+    },
+    {
+      "ingested_at": "2026-12-29 17:07",
+      "source_file": "ფაქტიური_ამინდი_ფოთი_№_14.10971_29.12.2026_წ._16_სთ..pdf",
+      "type": "actual",
+      "poti": {
+        "wind_dir": 190.0,
+        "wind_avg": 2.5,
+        "wind_max": 3.0,
+        "wave_cm": [
+          61.0,
+          104.0
+        ],
+        "sea_state": 3.0,
+        "sea_level": 7.0,
+        "sea_temp": "-",
+        "vis_miles": 10.0,
+        "cloud": "მოღრუბლული\nCloudy",
+        "precip": "უნალექო\nNo Precipitation",
+        "air_temp": 11.7,
+        "humidity": 92.0,
+        "pressure": 1015.4
+      },
+      "bulletin_no": "14/10971",
+      "date": "29 / დეკემბერი / 2026",
+      "time": "16:00",
+      "bulletin_no_source": "pdf",
+      "vs_portal": {
+        "wind_mta": 3.0,
+        "wind_portal": 9.11,
+        "wind_portal_raw": 6.2,
+        "wind_delta": -6.11,
+        "wind_avg_mta": 2.5,
+        "wind_avg_portal": 5.71,
+        "wind_avg_portal_raw": 3.89,
+        "wind_avg_delta": -3.21,
+        "wave_mta": 0.82,
+        "wave_portal": 0.51,
+        "wave_portal_raw": 0.36,
+        "wave_delta": 0.31,
+        "dir_mta": 190.0,
+        "dir_portal": 238.0,
+        "dir_delta": 48.0,
+        "vis_mta_km": 18.52,
+        "vis_portal_km": 34.11,
+        "vis_capped": true,
+        "vis_flag": "ok_capped",
+        "precip_mta": "dry",
+        "precip_portal": 0.1,
+        "precip_verdict": "false_positive",
+        "air_temp_mta": 11.7,
+        "air_temp_portal": 12.2,
+        "air_temp_delta": -0.5
+      },
+      "portal_time": "2026-12-29T16:00",
+      "portal_hour_exact": true
     }
   ],
-  "last_ingest": "2026-12-29 10:07",
+  "last_ingest": "2026-12-29 17:07",
   "storm_windows": [
     {
       "warning": "14/6882",
@@ -49604,10 +49703,15 @@
     },
     {
       "warning": "14/10960",
-      "cancel": null,
+      "cancel": "14/10973",
       "issued": "2026-12-29T04:45",
-      "cancelled": null,
-      "open": true
+      "cancelled": "2026-12-29T16:40",
+      "duration_h": 11.9,
+      "portal_hours": 12,
+      "portal_statuses": {
+        "operational": 12
+      },
+      "calm_tail_h": 12
     }
   ]
 }
