@@ -1002,7 +1002,7 @@ class EpisodesLogTest(unittest.TestCase):
 
     EVENTS  = {"crane_stop", "crane_ok", "nav_closed", "no_stop"}
     CAUSES  = {"wind", "wave", "wind+wave", "squall", "fog", "?"}
-    SECTORS = {"E", "W", "NW", "E→W", "?"}
+    SECTORS = {"E", "W", "NW", "E→W", "S→W", "?"}
 
     def _time(self, v):
         v = v.strip()
