@@ -853,6 +853,25 @@ class MtaFormatsTest(unittest.TestCase):
         sent, saved = self._crane_alert_run("operational", "operational", False, off3)
         assert not sent and saved == ["operational"]
 
+    def test_crane_alert_next_hour_front(self):
+        # 30.12 07:07: ფრონტი 08:00-ის საათზე — გაფრთხილება ერთი საათით ადრე
+        c = {"time": "2026-12-30T07:00", "status": "operational", "crane_risk": False, "vessel_risk": False,
+             "wind_speed": 8.8, "wind_gusts": 11.4, "wind_direction": 134.0,
+             "wave_height": 0.4, "wave_period": 3.0, "visibility_km": 10.0}
+        nxt = dict(c, time="2026-12-30T08:00", crane_risk=True, front_risk=True, wind_gusts=17.4)
+        out = {"current": c, "forecast": [c, nxt], "meta": {"last_update": "2026-12-30 07:07"}}
+        sent, saved = [], []
+        with mock.patch.object(fetch, "TELEGRAM_BOT_TOKEN", "x"), \
+             mock.patch.object(fetch, "TELEGRAM_CHAT_ID", "x"), \
+             mock.patch.object(fetch, "_current_hour_index", lambda fc: 0), \
+             mock.patch.object(fetch, "_load_status_cache", lambda: "operational"), \
+             mock.patch.object(fetch, "_save_status_cache", saved.append), \
+             mock.patch.object(fetch, "_send_telegram_text", lambda t, label=None: sent.append(t) or True):
+            fetch.send_telegram(out)
+        assert saved == ["operational+crane"] and len(sent) == 1
+        assert "⚠️ <b>შესაძლებელია ამწეების შეჩერება</b> — ფრონტის გავლა\n" in sent[0]
+        assert "Crane suspension possible</b> — front passage" in sent[0]
+
     def test_crane_alert_with_vessel_status(self):
         sent, saved = self._crane_alert_run("vessel", "vessel", True)
         assert saved == ["vessel+crane"] and sent[0].startswith("🟠 <b>ფოთის პორტი — გაფრთხილება</b>")
@@ -995,6 +1014,42 @@ class AlertsEnglishTest(unittest.TestCase):
         assert h["status"] == "vessel"
         self._check(h["alerts"], h["alerts_en"])
         assert h["alerts_en"][-1].startswith("Sea not yet calm")
+
+
+class FrontRiskTest(unittest.TestCase):
+    """ფრონტის გაფრთხილება: მიმართულების ≥90° შემობრუნება ±2 სთ-ში + დაქროლვა ≥15."""
+
+    @staticmethod
+    def _hours(dirs, gusts, statuses):
+        return [{"time": f"2026-12-30T{5 + i:02d}:00", "wind_direction": d, "wind_gusts": g,
+                 "status": st, "crane_risk": False, "alerts": [], "alerts_en": []}
+                for i, (d, g, st) in enumerate(zip(dirs, gusts, statuses))]
+
+    def test_30_12_front(self):
+        # 30.12: 05–11 სთ, ქარი E → S → W; ამწეები 08:00-ზე გაჩერდა
+        h = fetch._apply_front_risk(self._hours(
+            [85, 97, 134, 173, 191, 221, 259],
+            [4.0, 5.5, 11.4, 17.4, 16.5, 17.9, 24.0],
+            ["operational", "operational", "operational", "vessel", "operational", "vessel", "suspended"]))
+        assert [x["front_risk"] for x in h] == [False, False, False, True, True, False, False]
+        assert h[3]["crane_risk"] and "ფრონტის გავლა" in h[3]["alerts"][-1]
+        assert h[3]["alerts_en"][-1].startswith("Crane suspension possible — front passage")
+        assert not h[6]["crane_risk"]   # 🔴-ზე გაფრთხილება ზედმეტია
+
+    def test_steady_wind_no_front(self):
+        h = fetch._apply_front_risk(self._hours([80, 85, 90, 88, 84], [18.0] * 5, ["vessel"] * 5))
+        assert not any(x["front_risk"] or x["crane_risk"] for x in h)
+
+    def test_existing_crane_risk_not_duplicated(self):
+        h = self._hours([90, 150, 200, 250, 260], [16.0] * 5, ["operational"] * 5)
+        h[2].update(crane_risk=True, alerts=["east"], alerts_en=["east"])
+        fetch._apply_front_risk(h)
+        assert h[2]["front_risk"] and h[2]["alerts"] == ["east"]
+
+    def test_telegram_front_suffix(self):
+        assert fetch._front_sfx({"front_risk": True}, False) == " — ფრონტის გავლა"
+        assert fetch._front_sfx({"front_risk": True}, True) == " — front passage"
+        assert fetch._front_sfx({}, False) == ""
 
 
 class EpisodesLogTest(unittest.TestCase):
