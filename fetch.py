@@ -169,6 +169,17 @@ EAST_STRONG_RAW      = 10.0            # მოდელის ნედლი �
 GUST_CAL_EAST_STRONG = 1.4             # სტატუსისთვის
 CRANE_WARN_FACTOR    = 1.6             # მხოლოდ ადრეული გაფრთხილებისთვის
 
+# ⚠ 2026-12-30: ფრონტის გაფრთხილება. 30.12 08:00-ზე ამწეები გაჩერდა, როცა ქარი
+#   ორ საათში E → S → W გადავიდა; სამხრეთზე ზოგადი ×1.3 მოქმედებს და პორტალი
+#   🔴-ს 11:00-მდე არ აჩვენებდა. MTA-ს გაზომვებით სამხრეთისთვის საკუთარი
+#   კოეფიციენტი არ იკვეთება (3–7 შემთხვევა, 0.97–3.41): დიდ სხვაობებს ფრონტის
+#   დროის შეცდომა იძლევა. 40 დღეში ≥90° შემობრუნება + დაქროლვა ≥15 ექვსჯერ
+#   იყო; 09.12, 16.12 (3.5 სთ ადრე), 30.12 — ამწეები გაჩერდა.
+#   სტატუსს არ ცვლის — მხოლოდ „შესაძლებელია ამწეების შეჩერება“ (crane_risk).
+FRONT_DIR_CHANGE = 90.0   # მიმართულების ცვლილება ფანჯარაში, გრადუსი
+FRONT_WINDOW_H   = 2      # ±2 საათი საათის ირგვლივ (სულ 5 საათი)
+FRONT_GUST_MIN   = 15.0   # კალიბრირებული დაქროლვა, მ/წმ
+
 # ═══ დასავლეთის ქარი (2026-12-04) ═══
 # 04.12 14:00–15:30 ამწეები დასავლეთის ქარზე (275–280°) გაჩერდა, პორტალი კი
 # ×1.3-ით 16.1-ს აჩვენებდა (ზღვარი 10 მ-ზე 19.7). MTA-ს ძლიერ ქარზე (≥15)
@@ -2026,6 +2037,48 @@ WAVE_HOLD_KA = "ზღვა ჯერ არ დაწყნარებულ�
 WAVE_HOLD_EN = "Sea not yet calm — wave restriction holds until {exit} m (now {wave:.2f} m)"
 
 
+def _dir_diff(a: float, b: float) -> float:
+    """ორ მიმართულებას შორის უმოკლესი კუთხე, 0–180°."""
+    x = abs((a - b) % 360)
+    return min(x, 360 - x)
+
+
+FRONT_KA = "შესაძლებელია ამწეების შეჩერება — ფრონტის გავლა (ქარი {a:.0f}° → {b:.0f}°)"
+FRONT_EN = "Crane suspension possible — front passage (wind {a:.0f}° → {b:.0f}°)"
+
+
+def _apply_front_risk(hours: list) -> list:
+    """ფრონტის გაფრთხილება საათობრივ სიაზე (დროის მიხედვით დალაგებულზე).
+
+    საათი i: ±FRONT_WINDOW_H ფანჯარაში ქარის მიმართულება FRONT_DIR_CHANGE-ზე
+    მეტად შემობრუნდა და ამ საათის დაქროლვა ≥ FRONT_GUST_MIN. 🔴-ის დროს არ
+    ირთვება. ირთვება crane_risk-იც, ამიტომ პორტალი, ტელეგრამი და ანგარიშები
+    მას ამწის გაფრთხილებად აჩვენებენ; front_risk მიზეზს ინახავს.
+    """
+    dirs = [h.get("wind_direction") for h in hours]
+    for i, h in enumerate(hours):
+        h.setdefault("front_risk", False)
+        if h.get("status") == "suspended" or (h.get("wind_gusts") or 0) < FRONT_GUST_MIN:
+            continue
+        win = [(j, dirs[j]) for j in range(max(0, i - FRONT_WINDOW_H),
+                                           min(len(hours), i + FRONT_WINDOW_H + 1))
+               if dirs[j] is not None]
+        best = None
+        for x in range(len(win)):
+            for y in range(x + 1, len(win)):
+                dd = _dir_diff(win[x][1], win[y][1])
+                if best is None or dd > best[0]:
+                    best = (dd, win[x][1], win[y][1])
+        if not best or best[0] < FRONT_DIR_CHANGE:
+            continue
+        h["front_risk"] = True
+        if not h.get("crane_risk"):
+            h["crane_risk"] = True
+            h.setdefault("alerts", []).append(FRONT_KA.format(a=best[1], b=best[2]))
+            h.setdefault("alerts_en", []).append(FRONT_EN.format(a=best[1], b=best[2]))
+    return hours
+
+
 def _apply_wave_hysteresis(hours: list, seed: bool = False) -> list:
     """ტალღის ჰისტერეზისი საათობრივ სიაზე (დროის მიხედვით დალაგებულზე).
 
@@ -2173,6 +2226,13 @@ CRANE_RISK_KA = "შესაძლებელია ამწეების �
 CRANE_RISK_EN = "Crane suspension possible"
 
 
+def _front_sfx(c: dict, en: bool) -> str:
+    """ამწის გაფრთხილების მიზეზი, თუ ის ფრონტმა ჩართო."""
+    if not c.get("front_risk"):
+        return ""
+    return " — front passage" if en else " — ფრონტის გავლა"
+
+
 def _hour_emoji(h) -> str:
     """სტატუსის წრე; სტანდარტულ რეჟიმში გაფრთხილებისას (ტალღა ან ამწე) — 🟡."""
     if h.get("status") == "operational" and (h.get("vessel_risk") or h.get("crane_risk")):
@@ -2228,7 +2288,9 @@ CRANE_TAG = "+crane"
 def _crane_alert(output: dict, was_on: bool) -> bool:
     """ამწის გაფრთხილება ჩართულია თუ არა შეტყობინებისთვის.
 
-    ირთვება, როცა მიმდინარე საათს crane_risk აქვს (როგორც პორტალზე).
+    ირთვება, როცა მიმდინარე ან მომდევნო საათს crane_risk აქვს. მომდევნო საათი
+    2026-12-30-დან ითვლება (როგორც SOS-ში): ფრონტი 30.12-ს 08:00-ის საათზე იყო,
+    მიმდინარე საათით გაფრთხილება 08:07-ზე წავიდოდა — გაჩერების შემდეგ.
     ჩართული მოიხსნება მხოლოდ მაშინ, როცა მომდევნო 3 საათშიც არც crane_risk
     და არც შეჩერებაა: 22.12-ს crane_risk 05–06, 10–12 სთ-ზე იყო, შუაში კი
     ქრებოდა — ამის გარეშე ჯგუფს ყოველ ცვლილებაზე ახალი შეტყობინება მიდიოდა.
@@ -2237,14 +2299,26 @@ def _crane_alert(output: dict, was_on: bool) -> bool:
     c = output.get("current") or {}
     if c.get("status") == "suspended":
         return False
-    if c.get("crane_risk"):
+    nxt = _next_hours(output, DIGEST_INTERVAL_HOURS)
+    if c.get("crane_risk") or (nxt[:1] and nxt[0].get("crane_risk")):
         return True
     if not was_on:
         return False
+    return any(h.get("crane_risk") or h.get("status") == "suspended" for h in nxt)
+
+
+def _next_hours(output: dict, n: int) -> list:
+    """პროგნოზის მომდევნო n საათი მიმდინარე საათის შემდეგ."""
     fc = output.get("forecast") or []
     idx = _current_hour_index(fc) if fc else 0
-    nxt = fc[idx + 1: idx + 1 + DIGEST_INTERVAL_HOURS]
-    return any(h.get("crane_risk") or h.get("status") == "suspended" for h in nxt)
+    return fc[idx + 1: idx + 1 + n]
+
+
+def _front_now(output: dict) -> bool:
+    """ამწის გაფრთხილება ფრონტმა ჩართო — მიმდინარე ან მომდევნო საათში."""
+    c = output.get("current") or {}
+    nxt = _next_hours(output, 1)
+    return bool(c.get("front_risk") or (not c.get("crane_risk") and nxt and nxt[0].get("front_risk")))
 
 
 def send_failure_alert(message: str):
@@ -2319,7 +2393,8 @@ def send_telegram(output: dict):
                                  else ("ტალღა", "პერიოდი", "მ", "წმ"))
         note = ""
         if new_crane:
-            note += f"⚠️ <b>{CRANE_RISK_EN if en else CRANE_RISK_KA}</b>\n"
+            note += (f"⚠️ <b>{CRANE_RISK_EN if en else CRANE_RISK_KA}</b>"
+                     f"{_front_sfx({'front_risk': _front_now(output)}, en)}\n")
         if new_base == RISK_STATE:
             note += f"⚠️ <b>{VESSEL_RISK_EN if en else VESSEL_RISK_KA}</b>\n"
         elif old_base == RISK_STATE and new_base == "operational":
@@ -2670,7 +2745,7 @@ def send_digest_telegram(output: dict):
             #   (HTML-ში <font>/style არ მუშაობს), ფერს წრე აჩვენებს.
             f"{em} <b>{'Status' if en else 'სტატუსი'}: {st}</b>\n"
             + (f"⚠️ {VESSEL_RISK_EN if en else VESSEL_RISK_KA}\n" if c.get("vessel_risk") else "")
-            + (f"⚠️ {CRANE_RISK_EN if en else CRANE_RISK_KA}\n" if c.get("crane_risk") else "")
+            + (f"⚠️ {CRANE_RISK_EN if en else CRANE_RISK_KA}{_front_sfx(c, en)}\n" if c.get("crane_risk") else "")
             + f"─────────────────\n"
             f"💨 {'Wind' if en else 'ქარი'}: <b>{c['wind_speed']} {u}</b> | "
             f"{'gust' if en else 'დაქროლვა'}: <b>{c['wind_gusts']} {u}</b> | "
@@ -3385,7 +3460,7 @@ def build_output(consensus, sources_used, daily=None, models_now=None):
             "thresholds":     dict(THRESHOLDS),
         },
         "current": {k: now.get(k, v) for k, v in {
-            "time": "", "wind_speed": 0, "wind_speed_raw": None, "wind_gusts": 0, "wind_gusts_raw": None, "crane_risk": False, "vessel_risk": False,
+            "time": "", "wind_speed": 0, "wind_speed_raw": None, "wind_gusts": 0, "wind_gusts_raw": None, "crane_risk": False, "vessel_risk": False, "front_risk": False,
             "wind_direction": 0, "wave_height": 0, "precipitation": 0,
             # ⚠ 2026-12-11: ეს სამი ველი current-ში არ გადადიოდა — Telegram-ის
             #   მიმდინარე ბლოკში თოვლი არ ჩანდა, ტალღის მინიშნებაში კი კოეფიციენტი.
@@ -3622,6 +3697,7 @@ def main():
                                       copernicus=copernicus)
         # ⚠ data.json-ის გადაწერამდე: seed წინა გაშვების ფაილიდან იკითხება
         _apply_wave_hysteresis(consensus, seed=_wave_hold_seed(consensus))
+        _apply_front_risk(consensus)
 
         raw_daily        = fetch_open_meteo_daily()
         daily_atmo       = parse_open_meteo_daily(raw_daily) if raw_daily else []
