@@ -1052,6 +1052,51 @@ class FrontRiskTest(unittest.TestCase):
         assert fetch._front_sfx({}, False) == ""
 
 
+class MtaWaveRiskTest(unittest.TestCase):
+    """MTA-ს ფაქტობრივი ტალღა (შუა) ≥1.5 მ → ყვითელი გაფრთხილება 12 საათით."""
+
+    OBS = {"time": "2026-12-31T04:00", "lo": 156.0, "hi": 246.0, "mid": 2.01}
+
+    @staticmethod
+    def _hours(start="2026-12-31T02:00", n=18, status="operational"):
+        t0 = datetime.fromisoformat(start)
+        return [{"time": (t0 + timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M"), "status": status,
+                 "vessel_risk": False, "alerts": [], "alerts_en": [], "wave_height": 1.46}
+                for i in range(n)]
+
+    def test_31_12_swell(self):
+        h = fetch._apply_mta_wave_risk(self._hours(), self.OBS)
+        flagged = [x["time"][11:16] for x in h if x["vessel_risk"]]
+        assert flagged[0] == "04:00" and flagged[-1] == "16:00" and len(flagged) == 13
+        assert "MTA-ს გაზომვით ტალღა 156–246 სმ (04:00)" in h[2]["alerts"][-1]
+        assert h[2]["alerts_en"][-1].startswith("Vessel manoeuvring may be restricted — MTA measured")
+        assert h[2]["mta_wave"] == {"lo": 156.0, "hi": 246.0, "time": "04:00"}
+        assert fetch._hour_emoji(h[2]) == "🟡"
+        fetch._apply_mta_wave_risk(h, self.OBS)              # განმეორებით — დუბლის გარეშე
+        assert len(h[2]["alerts"]) == 1
+
+    def test_low_wave_and_restricted_hours_untouched(self):
+        h = fetch._apply_mta_wave_risk(self._hours(), dict(self.OBS, mid=1.45))
+        assert not any(x["vessel_risk"] for x in h)
+        h = fetch._apply_mta_wave_risk(self._hours(status="vessel"), self.OBS)
+        assert not any(x["vessel_risk"] for x in h)
+
+    def test_obs_read_from_log(self):
+        import json, tempfile
+        log = {"entries": [
+            {"type": "actual", "portal_time": "2026-12-30T16:00", "poti": {"wave_cm": [166.0, 260.0]}},
+            {"type": "actual", "portal_time": "2026-12-31T04:00", "poti": {"wave_cm": [156.0, 246.0]}},
+            {"type": "forecast", "poti": {"day": {"wave_cm": "125-250"}}}]}
+        with tempfile.TemporaryDirectory() as d:
+            f = os.path.join(d, "mta_log.json")
+            with open(f, "w", encoding="utf-8") as fh:
+                json.dump(log, fh)
+            with mock.patch.object(fetch, "MTA_LOG_FILE", f):
+                assert fetch._mta_wave_obs() == self.OBS
+            with mock.patch.object(fetch, "MTA_LOG_FILE", os.path.join(d, "missing.json")):
+                assert fetch._mta_wave_obs() is None
+
+
 class EpisodesLogTest(unittest.TestCase):
     """episodes.txt — იანვრის კალიბრაციის საბაზისო მონაცემი: ფორმატი არ უნდა დაირღვეს."""
 
