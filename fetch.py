@@ -122,6 +122,11 @@ THRESHOLDS = {
     #   ~2.0–2.1-ზე კეტავს, ხსნის კი ზღვის დაწყნარებისას: 09.12 ~1.7,
     #   14.12 1.70, 17.12 ~1.75 (ზღვიდან ქარი). იხ. _apply_wave_hysteresis.
     "wave_vessel_exit": 1.70,
+    # ⚠ 2026-12-31: MTA-ს ფაქტობრივი ტალღა (დიაპაზონის შუა) → ყვითელი გაფრთხილება.
+    #   შტორმის შემდგომ ადიდებას მოდელი ~30%-ით ანაკლებს: 31.12 04:00 MTA
+    #   1.56–2.46 მ, პორტალი 1.46 მ, ნავიგაცია 02:05-დან დაკეტილი. სტატუსს არ ცვლის.
+    #   30.11 (შუა 1.45) ღია · 05.12 (1.63), 30.12 (2.13), 31.12 (2.01) — დაკეტილი.
+    "mta_wave_warn": 1.50,
     # ⚠ 2026-12-07: ტალღა ადრე 1.5 მ-ზე „საოპერაციო შეჩერებას“ რთავდა.
     #   ოპერაციების მიხედვით ტალღა მხოლოდ გემების მანევრირებაზე მოქმედებს —
     #   3 მ ტალღაც არ აჩერებს ამწეებს (05.12: ნავიგაცია დაიკეტა, ამწეები
@@ -1938,6 +1943,19 @@ def load_mta_advisory():
     return storm
 
 
+def _refresh_mta_wave(out: dict) -> bool:
+    """advisory-only: MTA-ს ტალღის წესი data.json-ის პროგნოზსა და current-ზე."""
+    fc = out.get("forecast") or []
+    before = [bool(h.get("vessel_risk")) for h in fc]
+    _apply_mta_wave_risk(fc, _mta_wave_obs())
+    cur = out.get("current") or {}
+    for h in fc:
+        if str(h.get("time"))[:13] == str(cur.get("time"))[:13] and h.get("mta_wave") and not cur.get("vessel_risk"):
+            for k in ("vessel_risk", "mta_wave", "alerts", "alerts_en"):
+                cur[k] = h.get(k)
+    return before != [bool(h.get("vessel_risk")) for h in fc]
+
+
 def refresh_mta_advisory_only():
     """მხოლოდ data.json-ის `mta_advisory`-ს განახლება, ქსელის გარეშე.
 
@@ -1953,7 +1971,10 @@ def refresh_mta_advisory_only():
         log.warning(f"advisory-only: {OUTPUT_FILE} ვერ წაიკითხა ({exc})")
         return
     adv = load_mta_advisory()
-    if out.get("mta_advisory") == adv:
+    # ⚠ 2026-12-31: ახალი ფაქტობრივი ბიულეტენის ტალღა პორტალზე მაშინვე ჩანდეს
+    #   (ტელეგრამი მომდევნო საათობრივ გაშვებაზე აიღებს)
+    changed = _refresh_mta_wave(out)
+    if out.get("mta_advisory") == adv and not changed:
         log.info("advisory-only: MTA ბანერი უცვლელია")
         return
     out["mta_advisory"] = adv
@@ -2045,6 +2066,61 @@ def _dir_diff(a: float, b: float) -> float:
 
 FRONT_KA = "შესაძლებელია ამწეების შეჩერება — ფრონტის გავლა (ქარი {a:.0f}° → {b:.0f}°)"
 FRONT_EN = "Crane suspension possible — front passage (wind {a:.0f}° → {b:.0f}°)"
+
+
+MTA_WAVE_MAX_AGE_H = 12   # MTA ფაქტობრივი დღეში ორჯერ მოდის (04:00 / 16:00)
+MTA_WAVE_KA = "შესაძლებელია გემების მანევრირების შეზღუდვა — MTA-ს გაზომვით ტალღა {lo:g}–{hi:g} სმ ({t})"
+MTA_WAVE_EN = "Vessel manoeuvring may be restricted — MTA measured waves {lo:g}–{hi:g} cm ({t})"
+
+
+def _mta_wave_obs():
+    """MTA-ს ბოლო ფაქტობრივი ბიულეტენის ტალღა ფოთში: {time, lo, hi, mid} ან None."""
+    try:
+        path = pathlib.Path(MTA_LOG_FILE)
+        if not path.exists():
+            return None
+        data = json.loads(path.read_text(encoding="utf-8"))
+        entries = data.get("entries") if isinstance(data, dict) else data
+        best = None
+        for e in entries or []:
+            if e.get("type") != "actual" or not e.get("portal_time"):
+                continue
+            wc = (e.get("poti") or {}).get("wave_cm")
+            if not (isinstance(wc, (list, tuple)) and len(wc) == 2
+                    and all(isinstance(x, (int, float)) for x in wc)):
+                continue
+            if best is None or e["portal_time"] > best["time"]:
+                best = {"time": str(e["portal_time"])[:16], "lo": float(wc[0]), "hi": float(wc[1]),
+                        "mid": round((wc[0] + wc[1]) / 200.0, 2)}
+        return best
+    except Exception as exc:
+        log.warning(f"MTA-ს ტალღის წაკითხვა ჩავარდა ({exc})")
+        return None
+
+
+def _apply_mta_wave_risk(hours: list, obs) -> list:
+    """MTA-ს ფაქტობრივი ტალღა ≥ mta_wave_warn → ყვითელი გაფრთხილება (vessel_risk).
+
+    მოქმედებს გაზომვიდან MTA_WAVE_MAX_AGE_H საათის განმავლობაში, მხოლოდ
+    სტანდარტულ რეჟიმში. სტატუსს არ ცვლის; განმეორებით გამოძახება უსაფრთხოა.
+    """
+    if not obs or obs.get("mid", 0) < THRESHOLDS["mta_wave_warn"]:
+        return hours
+    t0 = datetime.fromisoformat(obs["time"])
+    t1 = t0 + timedelta(hours=MTA_WAVE_MAX_AGE_H)
+    info = {"lo": obs["lo"], "hi": obs["hi"], "time": obs["time"][11:16]}
+    for h in hours:
+        try:
+            ht = datetime.fromisoformat(str(h.get("time"))[:16])
+        except ValueError:
+            continue
+        if not (t0 <= ht <= t1) or h.get("status") != "operational" or h.get("vessel_risk"):
+            continue
+        h["vessel_risk"] = True
+        h["mta_wave"] = info
+        h.setdefault("alerts", []).append(MTA_WAVE_KA.format(lo=obs["lo"], hi=obs["hi"], t=info["time"]))
+        h.setdefault("alerts_en", []).append(MTA_WAVE_EN.format(lo=obs["lo"], hi=obs["hi"], t=info["time"]))
+    return hours
 
 
 def _apply_front_risk(hours: list) -> list:
@@ -3460,7 +3536,7 @@ def build_output(consensus, sources_used, daily=None, models_now=None):
             "thresholds":     dict(THRESHOLDS),
         },
         "current": {k: now.get(k, v) for k, v in {
-            "time": "", "wind_speed": 0, "wind_speed_raw": None, "wind_gusts": 0, "wind_gusts_raw": None, "crane_risk": False, "vessel_risk": False, "front_risk": False,
+            "time": "", "wind_speed": 0, "wind_speed_raw": None, "wind_gusts": 0, "wind_gusts_raw": None, "crane_risk": False, "vessel_risk": False, "front_risk": False, "mta_wave": None,
             "wind_direction": 0, "wave_height": 0, "precipitation": 0,
             # ⚠ 2026-12-11: ეს სამი ველი current-ში არ გადადიოდა — Telegram-ის
             #   მიმდინარე ბლოკში თოვლი არ ჩანდა, ტალღის მინიშნებაში კი კოეფიციენტი.
@@ -3698,6 +3774,7 @@ def main():
         # ⚠ data.json-ის გადაწერამდე: seed წინა გაშვების ფაილიდან იკითხება
         _apply_wave_hysteresis(consensus, seed=_wave_hold_seed(consensus))
         _apply_front_risk(consensus)
+        _apply_mta_wave_risk(consensus, _mta_wave_obs())
 
         raw_daily        = fetch_open_meteo_daily()
         daily_atmo       = parse_open_meteo_daily(raw_daily) if raw_daily else []

@@ -2050,11 +2050,16 @@ function render(d) {
           // ჰისტერეზისი: ტალღა 2.1-ზე დაბლაა, მაგრამ ზღვა ჯერ არ დაწყნარებულა
           : (isEng ? `Wave ${fmt(wv)} m — sea not yet calm (reopens below ${THR.waveWarn} m)`
                    : `ტალღა ${fmt(wv)} მ — ზღვა ჯერ არ დაწყნარებულა (გაიხსნება ${THR.waveWarn} მ-ზე დაბლა)`);
-  } else if (wv >= THR.waveWarn) {
+  } else if (wv >= THR.waveWarn || c.vessel_risk) {
     // ყვითელი ზონა: მოდელი ტალღას ანაკლებს — ნავიგაცია შეიძლება დაიკეტოს. სტატუსს არ ცვლის.
+    // ⚠ 2026-12-31: ან MTA-ს ფაქტობრივი ტალღა ≥1.5 მ (mta_wave) — შტორმის შემდგომი ადიდება.
     vesselLevel = 'warn';
     vesselText  = isEng ? 'Vessel Manoeuvring — Restriction possible' : 'გემების მანევრირება — შესაძლო შეზღუდვა';
-    vesselSub   = isEng ? 'Vessel manoeuvring may be restricted' : 'შესაძლებელია გემების მანევრირების შეზღუდვა';
+    const mw = c.mta_wave;
+    vesselSub   = (mw && wv < THR.waveWarn)
+      ? (isEng ? `MTA measured waves ${mw.lo}–${mw.hi} cm (${mw.time})`
+               : `MTA-ს გაზომვით ტალღა ${mw.lo}–${mw.hi} სმ (${mw.time})`)
+      : (isEng ? 'Vessel manoeuvring may be restricted' : 'შესაძლებელია გემების მანევრირების შეზღუდვა');
   } else {
     vesselLevel = 'ok';
     vesselText  = isEng ? 'Vessel Manoeuvring — Permitted' : 'გემების მანევრირება — ნებადართული';
