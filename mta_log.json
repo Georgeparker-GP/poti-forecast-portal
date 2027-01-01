@@ -50375,9 +50375,65 @@
       },
       "portal_time": "2027-01-01T04:00",
       "portal_hour_exact": true
+    },
+    {
+      "ingested_at": "2027-01-01 05:07",
+      "source_file": "ფაქტიური_ამინდი_ფოთი_№_14.4_01.01.2027_წ._04_სთ..pdf",
+      "type": "actual",
+      "poti": {
+        "wind_dir": 96.0,
+        "wind_avg": 4.0,
+        "wind_max": 6.0,
+        "wave_cm": [
+          50.0,
+          76.0
+        ],
+        "sea_state": 3.0,
+        "sea_level": 2.0,
+        "sea_temp": null,
+        "vis_miles": 10.0,
+        "cloud": "მოღრუბლული\nCloudy",
+        "precip": "უნალექო\nNo precipitation",
+        "air_temp": 4.5,
+        "humidity": 88.0,
+        "pressure": 1027.7
+      },
+      "bulletin_no": "14/4",
+      "date": "01 / იანვარი / 2027",
+      "time": "04:00",
+      "bulletin_no_source": "pdf",
+      "vs_portal": {
+        "wind_mta": 6.0,
+        "wind_portal": 7.28,
+        "wind_portal_raw": 5.6,
+        "wind_delta": -1.28,
+        "wind_avg_mta": 4.0,
+        "wind_avg_portal": 4.88,
+        "wind_avg_portal_raw": 3.75,
+        "wind_avg_delta": -0.88,
+        "wave_mta": 0.63,
+        "wave_portal": 0.64,
+        "wave_portal_raw": 0.46,
+        "wave_delta": -0.01,
+        "dir_mta": 96.0,
+        "dir_portal": 82.0,
+        "dir_delta": 14.0,
+        "vis_mta_km": 18.52,
+        "vis_portal_km": 18.43,
+        "vis_capped": true,
+        "vis_flag": "portal_below",
+        "precip_mta": "dry",
+        "precip_portal": 0.1,
+        "precip_verdict": "false_positive",
+        "air_temp_mta": 4.5,
+        "air_temp_portal": 5.5,
+        "air_temp_delta": -1.0
+      },
+      "portal_time": "2027-01-01T04:00",
+      "portal_hour_exact": true
     }
   ],
-  "last_ingest": "2027-01-01 04:07",
+  "last_ingest": "2027-01-01 05:07",
   "storm_windows": [
     {
       "warning": "14/6882",
