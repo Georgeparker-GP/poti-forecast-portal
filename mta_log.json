@@ -50820,9 +50820,48 @@
         "wind_overlap": "3/4",
         "wave_overlap": "3/4"
       }
+    },
+    {
+      "ingested_at": "2027-01-02 01:07",
+      "source_file": "საშტორმო_გაფრთხილება_ფოთი_№_14.24_02.01.2027წ._01.00_სთ..pdf",
+      "type": "storm_warning",
+      "poti": {
+        "wind_range": [
+          12.0,
+          17.0
+        ],
+        "wind_dir_txt": "E"
+      },
+      "bulletin_no": "14/24",
+      "forecast": {
+        "wind_range": [
+          10.0,
+          15.0
+        ],
+        "gust_max": 23.0,
+        "gust_range": [
+          18.0,
+          23.0
+        ]
+      },
+      "text_eng": "In the area of Poti-Kulevi , Easterly wind of 10-15 m/sec. with occasional gusts of 18-23 m/sec.will persist. A.W.: Poti - Easterly wind 12-17 m/sec. Kulevi - North-Easterly 8-12 m/sec. 02/01/2027 01:00 სინოპტიკური სამმართველოს სინოპტიკოსი ტატიანა კარასევა file:///tmp/tomcat8-tomcat8-tmp/61d43672-b7b7-468f-ab82-cd9bf51ead85.html 1/1",
+      "phenomena": [
+        "wind"
+      ],
+      "bulletin_no_source": "pdf",
+      "date": "02/01/2027",
+      "time": "01:00",
+      "vs_portal": {
+        "wind_mta": 17.0,
+        "wind_portal": 16.12,
+        "wind_portal_raw": 12.4,
+        "wind_delta": 0.88
+      },
+      "portal_time": "2027-01-02 01:07",
+      "portal_hour_exact": false
     }
   ],
-  "last_ingest": "2027-01-01 22:07",
+  "last_ingest": "2027-01-02 01:07",
   "storm_windows": [
     {
       "warning": "14/6882",
@@ -51167,12 +51206,14 @@
       "cancel": "14/3",
       "issued": "2026-12-30T07:10",
       "cancelled": "2027-01-01T04:10",
-      "duration_h": 45.0,
-      "portal_hours": 5,
-      "portal_statuses": {
-        "operational": 5
-      },
-      "calm_tail_h": 5
+      "duration_h": 45.0
+    },
+    {
+      "warning": "14/24",
+      "cancel": null,
+      "issued": "2027-01-02T01:00",
+      "cancelled": null,
+      "open": true
     }
   ]
 }
